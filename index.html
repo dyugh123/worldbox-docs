@@ -1,516 +1,388 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WorldBox - 核心管理控制台</title>
-    <style>
-        :root {
-            --bg-color: #ffffff; --sidebar-bg: #ffffff; --border-color: #f0f0f0;
-            --text-main: #333333; --text-secondary: #888888; --primary-color: #2563eb;
-            --code-bg: #1e1e1e; --code-text: #d4d4d4;
-            --badge-green-bg: #e6f4ea; --badge-green-text: #1e8e3e; 
-            --badge-yellow-bg: #fef7e0; --badge-yellow-text: #f29900; 
-            --badge-blue-bg: #e8f0fe; --badge-blue-text: #1967d2;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--text-main); background-color: var(--bg-color); display: flex; height: 100vh; overflow: hidden; user-select: none; }
-        
-        /* 各种遮罩层 */
-        .overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); z-index: 9999; display: none; justify-content: center; align-items: center; }
-        .overlay.active { display: flex; }
-        
-        .auth-card { background: #fff; padding: 40px; border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.15); text-align: center; width: 90%; max-width: 440px; position: relative; overflow: hidden; }
-        .auth-card::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 6px; background: linear-gradient(90deg, #2563eb, #7c3aed, #ec4899); }
-        .auth-icon { width: 56px; height: 56px; margin: 0 auto 16px; background: #eef2ff; border-radius: 12px; display: flex; justify-content: center; align-items: center; }
-        .auth-card h2 { font-size: 22px; margin-bottom: 6px; color: #1e293b; font-weight: 700; }
-        .auth-card .project-name { font-size: 13px; color: var(--primary-color); font-weight: 600; margin-bottom: 24px; letter-spacing: 1px; }
-        
-        .input-group { text-align: left; margin-bottom: 16px; }
-        .input-group label { display: block; font-size: 13px; color: #475569; margin-bottom: 6px; font-weight: 500; }
-        .auth-input { width: 100%; padding: 12px 16px; font-size: 14px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; transition: all 0.2s; background: #f8fafc; }
-        .auth-input:focus { border-color: var(--primary-color); box-shadow: 0 0 0 4px rgba(37,99,235,0.1); background: #fff; }
-        .auth-input[readonly] { background: #e2e8f0; color: #64748b; cursor: not-allowed; }
-        
-        .phone-group { display: flex; gap: 10px; }
-        .phone-group .auth-input { flex: 1; }
-        .send-code-btn { padding: 0 16px; background: #e2e8f0; color: #334155; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.2s; white-space: nowrap; }
-        .send-code-btn:hover { background: #cbd5e1; }
-        .send-code-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>世界盒子项目组控制中心</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:#f0f2f5;display:flex;height:100vh;overflow:hidden;color:#333}
+/* 登录界面 */
+.mask{position:fixed;inset:0;background:#1e293b;z-index:99;display:flex;justify-content:center;align-items:center}
+.card{background:#fff;padding:30px 24px;border-radius:12px;width:90%;max-width:380px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.card h2{text-align:center;color:#2563eb;margin-bottom:20px}
+.tab{display:flex;margin-bottom:20px;border-bottom:1px solid #eee}
+.tab div{flex:1;text-align:center;padding:10px;cursor:pointer;color:#666;font-weight:500}
+.tab div.on{color:#2563eb;border-bottom:2px solid #2563eb}
+input,select{width:100%;padding:12px;margin-bottom:12px;border:1px solid #ccc;border-radius:6px;outline:none;font-size:14px;background:#f8fafc}
+button{width:100%;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:6px;font-size:15px;font-weight:600;cursor:pointer;margin-top:10px}
+button:hover{background:#1d4ed8}
 
-        .auth-btn { width: 100%; padding: 14px; margin-top: 10px; background: #1e293b; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
-        .auth-btn:hover { background: #0f172a; }
-        .error-msg { color: #ef4444; font-size: 13px; margin-top: 16px; display: none; font-weight: 500; }
-        .success-msg { color: #10b981; font-size: 13px; margin-top: 16px; display: none; font-weight: 500; }
-
-        /* 设置开关 */
-        .switch-row { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid #f1f5f9; }
-        .switch-row span { font-size: 14px; color: #334155; font-weight: 500; }
-        .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
-        .switch input { opacity: 0; width: 0; height: 0; }
-        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .4s; border-radius: 24px; }
-        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
-        input:checked + .slider { background-color: #2563eb; }
-        input:checked + .slider:before { transform: translateX(20px); }
-
-        /* 主界面 */
-        .app-container { display: none; width: 100%; height: 100%; }
-        .sidebar { width: 280px; background-color: var(--sidebar-bg); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; overflow-y: auto; flex-shrink: 0; padding-bottom: 50px;}
-        .logo-area { padding: 16px 20px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 12px; position: sticky; top: 0; background: #fff; z-index: 10; }
-        .logo-icon { width: 24px; height: 24px; }
-        .logo-text h1 { font-size: 16px; font-weight: 600; color: #222; }
-        .logo-text p { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
-        .nav-section { padding: 12px 0; }
-        .nav-title { font-size: 13px; color: #999; padding: 8px 20px; font-weight: 500; }
-        .nav-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 20px; font-size: 14px; color: #333; cursor: pointer; text-decoration: none; transition: background 0.2s; }
-        .nav-item:hover { background-color: #f5f5f5; }
-        .nav-item.active { background-color: #f0f4ff; color: var(--primary-color); font-weight: 500; border-left: 3px solid var(--primary-color); padding-left: 17px; }
-        .nav-item.sub { padding-left: 36px; font-size: 13.5px; color: #555; }
-        .badge { font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 500; transform: scale(0.9); }
-        .badge.green { background: var(--badge-green-bg); color: var(--badge-green-text); }
-        .badge.yellow { background: var(--badge-yellow-bg); color: var(--badge-yellow-text); }
-
-        .main-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #fafafa; }
-        .topbar { height: 60px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; background: #fff; z-index: 10; }
-        
-        .topbar-right { display: flex; gap: 16px; align-items: center; }
-        .icon-btn { display: flex; align-items: center; gap: 6px; background: #f1f5f9; color: #334155; padding: 8px 16px; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: none; outline: none; }
-        .icon-btn:hover { background: #e2e8f0; color: #0f172a; }
-        .icon-btn.support { background: #ecfdf5; color: #047857; }
-        .icon-btn.support:hover { background: #d1fae5; }
-
-        .search-box { display: flex; align-items: center; background: #f0f0f0; padding: 8px 12px; border-radius: 6px; font-size: 13px; color: var(--text-secondary); width: 300px; }
-        .search-box input { border: none; background: transparent; outline: none; margin-left: 8px; width: 100%; color: var(--text-main); font-size: 13px; }
-        
-        .content-area { flex: 1; overflow-y: auto; padding: 40px 60px; }
-        .doc-container { max-width: 900px; margin: 0 auto; background: #fff; padding: 40px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.02); }
-        
-        .breadcrumb { font-size: 13px; color: #999; margin-bottom: 16px; }
-        h1 { font-size: 28px; margin-bottom: 16px; font-weight: 600; color: #1a1a1a; }
-        .tags-row { display: flex; gap: 10px; margin-bottom: 24px; align-items: center; }
-        .page-desc { font-size: 15px; line-height: 1.6; margin-bottom: 32px; color: #444; padding-left: 12px; border-left: 4px solid var(--primary-color); background: #f8fafc; padding: 12px; border-radius: 0 6px 6px 0; }
-        
-        .method-block { border-top: 1px solid #eee; padding: 24px 0 32px 0; }
-        .method-title { font-size: 18px; font-weight: 600; display: flex; align-items: center; color: #2563eb; font-family: monospace; margin-bottom: 12px; }
-        .method-desc { font-size: 14px; line-height: 1.6; color: #555; margin-bottom: 20px; }
-        h3 { font-size: 13px; color: #888; margin: 20px 0 8px 0; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-        
-        pre { background-color: var(--code-bg); color: var(--code-text); padding: 16px 20px; border-radius: 8px; overflow-x: auto; font-family: Consolas, monospace; font-size: 13.5px; line-height: 1.6; margin-bottom: 24px; }
-        .code-keyword { color: #569cd6; font-weight: bold;} .code-func { color: #dcdcaa; } .code-string { color: #ce9178; }
-        
-        table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 14px; border: 1px solid #eee; }
-        th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid #eee; }
-        th { background-color: #fafafa; color: #555; font-weight: 600; font-size: 13px; }
-
-        .support-box { text-align: center; }
-        .support-qq { font-size: 24px; font-weight: 700; color: #2563eb; font-family: monospace; margin-bottom: 8px; }
-        .support-desc { font-size: 13px; color: #64748b; margin-bottom: 24px; }
-    </style>
+/* 后台主框架 */
+.app{display:none;width:100%;height:100%}
+/* 左侧菜单 */
+.side{width:250px;background:#1e293b;color:#94a3b8;overflow-y:auto;flex-shrink:0;padding-bottom:20px}
+.logo{padding:20px;font-size:18px;font-weight:bold;color:#fff;border-bottom:1px solid #334155;text-align:center}
+.m-group{padding:15px 20px 5px;font-size:12px;color:#64748b;font-weight:bold;letter-spacing:1px}
+.m-item{padding:12px 20px;font-size:14px;cursor:pointer;transition:0.2s;display:flex;align-items:center;gap:10px}
+.m-item:hover{background:#334155;color:#fff}
+.m-item.on{background:#2563eb;color:#fff;border-left:4px solid #60a5fa}
+/* 右侧主体 */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:60px;background:#fff;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;padding:0 20px;box-shadow:0 2px 4px rgba(0,0,0,.02);z-index:10}
+.topbar .title{font-size:16px;font-weight:bold;color:#1e293b}
+.user-info{display:flex;align-items:center;gap:15px}
+.balance-tag{background:#eff6ff;color:#2563eb;padding:6px 12px;border-radius:20px;font-weight:bold;font-size:14px}
+.avatar{width:32px;height:32px;background:#2563eb;color:#fff;border-radius:50%;display:flex;justify-content:center;align-items:center;font-weight:bold;cursor:pointer;}
+.content{flex:1;overflow-y:auto;padding:24px}
+/* 页面通用组件 */
+.box{background:#fff;border-radius:10px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.1);margin-bottom:20px}
+.box h3{font-size:16px;margin-bottom:15px;color:#1e293b;padding-bottom:10px;border-bottom:1px solid #f1f5f9}
+.table{width:100%;border-collapse:collapse;font-size:14px}
+.table th,.table td{padding:12px;text-align:left;border-bottom:1px solid #e2e8f0}
+.table th{background:#f8fafc;color:#64748b;font-weight:500}
+.btn-sm{padding:6px 12px;font-size:12px;border-radius:4px;border:none;cursor:pointer;color:#fff;width:auto;margin:0}
+.btn-green{background:#10b981}
+.btn-red{background:#ef4444}
+.btn-gray{background:#94a3b8}
+.status{display:inline-block;padding:2px 8px;border-radius:12px;font-size:12px}
+.s-green{background:#dcfce7;color:#166534}
+.s-red{background:#fee2e2;color:#991b1b}
+/* 移动端适配 */
+@media (max-width: 768px) {
+    .side{position:fixed;left:-250px;height:100%;z-index:100;transition:0.3s;box-shadow:2px 0 10px rgba(0,0,0,.2)}
+    .side.on{left:0}
+    .topbar{padding:0 15px}
+}
+</style>
 </head>
 <body>
 
-    <!-- 1. 一级验证 -->
-    <div class="overlay active" id="auth-overlay">
-        <div class="auth-card">
-            <div class="auth-icon">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-            </div>
-            <h2>一级安全验证</h2>
-            <div class="project-name">WorldBox Core API</div>
-            
-            <div class="input-group" id="group-pwd">
-                <label>管理员密钥</label>
-                <input type="password" id="password-input" class="auth-input" placeholder="请输入主密码 TR123..." autocomplete="off">
-            </div>
-            <div class="input-group" id="group-phone">
-                <label>绑定手机号</label>
-                <div class="phone-group">
-                    <input type="tel" id="phone-input" class="auth-input" placeholder="请输入11位手机号" maxlength="11">
-                    <button class="send-code-btn" id="send-btn" onclick="sendCode()">获取验证码</button>
-                </div>
-            </div>
-            <div class="input-group" id="group-qq">
-                <label>绑定 QQ 号</label>
-                <input type="text" id="qq-input" class="auth-input" readonly>
-            </div>
-            <div class="input-group" id="group-code">
-                <label>短信验证码</label>
-                <input type="text" id="code-input" class="auth-input" placeholder="请输入6位验证码" maxlength="6">
-            </div>
-            <button class="auth-btn" onclick="verifyLevel1()">验证并继续</button>
-            <div id="auth-error" class="error-msg"></div>
+<!-- 登录层 -->
+<div class="mask" id="auth-screen">
+    <div class="card">
+        <h2>世界盒子控制中心</h2>
+        <div class="tab">
+            <div id="tab-login" class="on" onclick="switchTab('login')">登录</div>
+            <div id="tab-reg" onclick="switchTab('reg')">注册</div>
+        </div>
+        <div id="form-login">
+            <input type="text" id="l-user" placeholder="账号 / 手机号">
+            <input type="password" id="l-pass" placeholder="密码">
+            <button onclick="doLogin()">登 录</button>
+        </div>
+        <div id="form-reg" style="display:none">
+            <input type="text" id="r-name" placeholder="姓名">
+            <input type="tel" id="r-phone" placeholder="手机号" maxlength="11">
+            <input type="text" id="r-user" placeholder="账号">
+            <input type="password" id="r-pass" placeholder="密码">
+            <select id="r-role">
+                <option value="项目运营">项目运营</option>
+                <option value="财务专员">财务专员</option>
+                <option value="超级管理员">超级管理员</option>
+            </select>
+            <button onclick="doReg()" style="background:#10b981">注 册</button>
         </div>
     </div>
+</div>
 
-    <!-- 2. 二级验证 -->
-    <div class="overlay" id="level2-overlay">
-        <div class="auth-card">
-            <div class="auth-icon" style="background: #fee2e2;">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-            </div>
-            <h2>二级安全验证</h2>
-            <div class="project-name">SHA-256 加密保护中</div>
-            <div class="input-group">
-                <input type="password" id="level2-input" class="auth-input" placeholder="请输入二级密码" autocomplete="off">
-            </div>
-            <button class="auth-btn" onclick="verifyLevel2()">解密并进入</button>
-            <div id="level2-error" class="error-msg">❌ 二级密码错误！</div>
-        </div>
+<!-- 主后台 -->
+<div class="app" id="app">
+    <div class="side" id="sidebar">
+        <div class="logo">世界盒子项目组</div>
+        <div id="menu-box"></div>
     </div>
-
-    <!-- 3. 设置面板 -->
-    <div class="overlay" id="settings-overlay">
-        <div class="auth-card" style="max-width: 480px; text-align: left;">
-            <h2 style="text-align: center; margin-bottom: 24px;">⚙️ 高级安全设置</h2>
-            <div class="switch-row"><span>启用一级多因素验证</span><label class="switch"><input type="checkbox" id="toggle-level1" onchange="updateConfig('level1', this.checked)"><span class="slider"></span></label></div>
-            <div class="switch-row"><span>启用 QQ 号识别绑定</span><label class="switch"><input type="checkbox" id="toggle-qq" onchange="updateConfig('qq', this.checked)"><span class="slider"></span></label></div>
-            <div class="switch-row"><span>启用网络环境安全验证</span><label class="switch"><input type="checkbox" id="toggle-network" onchange="updateConfig('network', this.checked)"><span class="slider"></span></label></div>
-            <div class="switch-row"><span>启用 F12/右键 防调试防护</span><label class="switch"><input type="checkbox" id="toggle-f12" onchange="updateConfig('f12', this.checked)"><span class="slider"></span></label></div>
-            <div class="switch-row"><span>启用二级密码保护</span><label class="switch"><input type="checkbox" id="toggle-level2" onchange="updateConfig('level2', this.checked)"><span class="slider"></span></label></div>
-            <div id="level2-settings-panel" style="margin-top: 20px;">
-                <div class="input-group">
-                    <label>设置/修改 二级密码</label>
-                    <input type="password" id="new-level2-input" class="auth-input" placeholder="输入新密码，留空则取消">
-                </div>
-                <button class="auth-btn" style="background: #2563eb;" onclick="saveLevel2Pwd()">保存二级密码</button>
-                <div id="settings-msg" class="success-msg">✅ 操作成功！</div>
+    <div class="main">
+        <div class="topbar">
+            <span class="title" id="page-title">控制台</span>
+            <div class="user-info">
+                <div class="balance-tag" id="top-balance">¥ 8,888,888.00</div>
+                <div class="avatar" id="top-avatar">B</div>
+                <button onclick="logout()" style="width:auto;padding:6px 12px;background:#ef4444;font-size:12px;margin:0">退出</button>
             </div>
-            <button class="auth-btn" style="background: #f1f5f9; color: #64748b; margin-top: 16px;" onclick="document.getElementById('settings-overlay').classList.remove('active')">关闭面板</button>
         </div>
+        <div class="content" id="content-box"></div>
     </div>
+</div>
 
-    <!-- 4. 客服中心 -->
-    <div class="overlay" id="support-overlay">
-        <div class="auth-card support-box">
-            <div class="auth-icon" style="background: #ecfdf5;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg></div>
-            <h2>官方客服中心</h2>
-            <p class="support-desc">遇到技术问题或需要授权？请联系管理员</p>
-            <div style="width: 120px; height: 120px; background: #f1f5f9; border-radius: 12px; margin: 0 auto 16px; display: flex; justify-content: center; align-items: center; color: #94a3b8; font-size: 12px; border: 2px dashed #cbd5e1;">QQ二维码</div>
-            <div class="support-qq" id="support-qq-text"></div>
-            <p class="support-desc" style="margin-bottom: 24px;">点击下方按钮复制 QQ 号</p>
-            <button class="auth-btn" style="background: #10b981;" onclick="copyQQ()">一键复制 QQ 号</button>
-            <button class="auth-btn" style="background: #f1f5f9; color: #64748b; margin-top: 12px;" onclick="document.getElementById('support-overlay').classList.remove('active')">关闭客服</button>
-        </div>
-    </div>
+<script>
+// ================= 极简数据引擎，防止卡顿 =================
 
-    <!-- 5. 主应用层 -->
-    <div class="app-container" id="app-container">
-        <aside class="sidebar">
-            <div class="logo-area">
-                <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
-                <div class="logo-text"><h1>WorldBox 脚本 API</h1><p>开发者控制台 (极速版)</p></div>
-            </div>
-            <div id="sidebar-menu"></div>
-        </aside>
+// 1. 初始化本地数据库
+if(!localStorage.getItem('sys_users')) {
+    localStorage.setItem('sys_users', JSON.stringify([
+        { name: '超级BOSS', phone: '13800138000', u: 'Boss', p: 'TR123efhkopjk', role: '超级管理员', balance: 8888888.00, wx: '未绑定', ali: '未绑定' }
+    ]));
+}
+let sysUsers = JSON.parse(localStorage.getItem('sys_users'));
+let currentUser = null;
 
-        <div class="main-wrapper">
-            <header class="topbar">
-                <div class="search-box">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <input type="text" id="searchInput" placeholder="搜索模块或方法...">
-                </div>
-                <div class="topbar-right">
-                    <button class="icon-btn support" onclick="document.getElementById('support-overlay').classList.add('active')">客服中心</button>
-                    <button class="icon-btn" onclick="document.getElementById('settings-overlay').classList.add('active')">设置</button>
-                </div>
-            </header>
-            <main class="content-area">
-                <div class="doc-container" id="content-area"></div>
-            </main>
-        </div>
-    </div>
+// 2. 32个核心菜单配置
+const MENU_DATA = [
+    { group: "📊 系统概览", items: [
+        { id: "dashboard", name: "📈 数据大盘" },
+        { id: "notice", name: "📢 系统公告" },
+        { id: "logs", name: "📝 操作日志" }
+    ]},
+    { group: "💼 项目管理", items: [
+        { id: "proj_list", name: "📁 项目列表" },
+        { id: "proj_run", name: "🚀 项目运行状态" },
+        { id: "proj_deploy", name: "⚙️ 部署与重启" },
+        { id: "proj_api", name: "🔗 API 密钥管理" },
+        { id: "proj_env", name: "🌍 环境变量" }
+    ]},
+    { group: "💰 财务中心", items: [
+        { id: "fund", name: "🏦 项目总基金" },
+        { id: "balance", name: "💳 项目余额" },
+        { id: "withdraw", name: "💸 提现审核" },
+        { id: "recharge", name: "📥 充值记录" },
+        { id: "invoice", name: "🧾 发票管理" }
+    ]},
+    { group: "🏢 企业与管理", items: [
+        { id: "company", name: "🏢 企业管理" },
+        { id: "staff", name: "👥 员工账号管理" },
+        { id: "role", name: "🛡️ 角色与权限" },
+        { id: "verify", name: "✅ 企业实名认证" },
+        { id: "contract", name: "📄 合同与协议" }
+    ]},
+    { group: "💳 绑定与支付", items: [
+        { id: "bind_wx", name: "💬 绑定微信" },
+        { id: "bind_ali", name: "🐜 绑定支付宝" },
+        { id: "pay_config", name: "🔧 支付网关配置" },
+        { id: "pay_history", name: "📊 支付流水" }
+    ]},
+    { group: "🛠️ 系统设置", items: [
+        { id: "set_base", name: "⚙️ 基础设置" },
+        { id: "set_sec", name: "🔒 安全设置" },
+        { id: "set_mail", name: "📧 邮件服务" },
+        { id: "set_sms", name: "📱 短信服务" },
+        { id: "help", name: "❓ 帮助与客服" }
+    ]}
+];
 
-    <script>
-        // ================= 核心安全防调试 =================
-        function preventDefault(e) { e.preventDefault(); return false; }
-        function blockKeys(e) {
-            if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','i','J','j'].includes(e.key)) || (e.ctrlKey && ['U','u'].includes(e.key))) {
-                e.preventDefault(); return false;
-            }
-        }
-        function enableF12() { document.addEventListener('contextmenu', preventDefault); document.addEventListener('keydown', blockKeys); }
-        function disableF12() { document.removeEventListener('contextmenu', preventDefault); document.removeEventListener('keydown', blockKeys); }
+// ================= 交互逻辑 =================
+function switchTab(type) {
+    document.getElementById('tab-login').className = type === 'login' ? 'on' : '';
+    document.getElementById('tab-reg').className = type === 'reg' ? 'on' : '';
+    document.getElementById('form-login').style.display = type === 'login' ? 'block' : 'none';
+    document.getElementById('form-reg').style.display = type === 'reg' ? 'block' : 'none';
+}
 
-        // ================= SHA-256 加密 =================
-        async function sha256(msg) {
-            const buf = new TextEncoder().encode(msg);
-            const hash = await crypto.subtle.digest('SHA-256', buf);
-            return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
-        }
+function doReg() {
+    const name = document.getElementById('r-name').value.trim();
+    const phone = document.getElementById('r-phone').value.trim();
+    const u = document.getElementById('r-user').value.trim();
+    const p = document.getElementById('r-pass').value.trim();
+    const role = document.getElementById('r-role').value;
 
-        // ================= 核心数据 =================
-        // 极速加载，不再使用繁琐的 Base64
-        const menuTree = [
-            { group: "新版 · 指南", items: [ { id: "guide-overview", name: "概览" }, { id: "guide-quickstart", name: "快速开始" }, { id: "guide-pagestate", name: "页面状态" } ] },
-            {
-                group: "新版 · 核心运行环境",
-                items: [
-                    { id: "core-events", name: "事件", tag: { text: "部分", type: "yellow" }, children: [ { id: "event-onbuild", name: "onPlayerBuildBlockEvent" }, { id: "event-onchat", name: "onSendChatMessageEvent" }, { id: "event-ontick", name: "onTickEvent" }, { id: "event-onleave", name: "onLeaveGameEvent" } ] },
-                    { id: "core-scriptbase", name: "ScriptBase", tag: { text: "已接线", type: "green" } },
-                    { id: "core-minecraft", name: "Minecraft", tag: { text: "已接线", type: "green" } },
-                    { id: "core-world", name: "World", tag: { text: "已接线", type: "green" } },
-                    { id: "core-actor", name: "Actor", tag: { text: "已接线", type: "green" } },
-                    { id: "core-player", name: "Player", tag: { text: "已接线", type: "green" } },
-                    { id: "core-localplayer", name: "LocalPlayer", tag: { text: "已接线", type: "green" } },
-                    { id: "core-item", name: "Item", tag: { text: "已接线", type: "green" } },
-                    { id: "core-block", name: "Block", tag: { text: "已接线", type: "green" } },
-                    { id: "core-nbt", name: "NBT", tag: { text: "已接线", type: "green" } },
-                    { id: "core-packet", name: "Packet", tag: { text: "已接线", type: "green" } },
-                    { id: "core-wiring", name: "接线状态", tag: { text: "部分", type: "yellow" } }
-                ]
-            },
-            { group: "新版 · 界面与输入", items: [ { id: "ui-camera", name: "Camera", tag: { text: "已接线", type: "green" } }, { id: "ui-input", name: "Input", tag: { text: "已接线", type: "green" } }, { id: "ui-options", name: "Options", tag: { text: "已接线", type: "green" } }, { id: "ui-media", name: "Media", tag: { text: "已接线", type: "green" } }, { id: "ui-menu", name: "Menu", tag: { text: "已接线", type: "green" } }, { id: "ui-gui", name: "Gui", tag: { text: "已接线", type: "green" } }, { id: "ui-i18n", name: "I18n", tag: { text: "已接线", type: "green" } } ] },
-            { group: "新版 · 工具与系统", items: [ { id: "sys-sp", name: "Sp", tag: { text: "已接线", type: "green" } }, { id: "sys-network", name: "Network", tag: { text: "已接线", type: "green" } }, { id: "sys-socket", name: "Socket", tag: { text: "已接线", type: "green" } }, { id: "sys-netease", name: "NetEase", tag: { text: "部分", type: "yellow" } }, { id: "sys-os", name: "Os", tag: { text: "已接线", type: "green" } } ] }
-        ];
+    if(!name || !phone || !u || !p) return alert("请填写完整信息！");
+    if(role === '超级管理员' && p !== 'TR123efhkopjk') return alert("需输入主密钥才能注册超级管理员！");
+    if(sysUsers.find(x => x.u === u)) return alert("账号已存在！");
 
-        const docData = {
-            'guide-overview': { title: '概览', breadcrumb: '指南 / 概览', tags: [{text: '指南', type: 'blue'}], desc: 'WorldBox 脚本 API 基础介绍。', methods: [{ name: 'api.getVersion', desc: '获取版本号。', syntax: 'const ver = api.getVersion();', code: `console.log("版本: " + api.getVersion());` }] },
-            'guide-quickstart': { title: '快速开始', breadcrumb: '指南 / 快速开始', tags: [{text: '教程', type: 'blue'}], desc: '第一行代码。', methods: [{ name: 'minecraft.broadcast', desc: '全服广播', syntax: 'minecraft.broadcast(msg)', code: `minecraft.broadcast("§a服务器已加载脚本！");` }] },
-            'guide-pagestate': { title: '页面状态', breadcrumb: '指南 / 页面状态', tags: [{text: '已接线', type: 'green'}], desc: '获取当前 UI。', methods: [{ name: 'ui.getCurrentState', desc: '获取状态。', syntax: 'ui.getCurrentState()', code: `// 略` }] },
-            
-            'core-events': {
-                title: '事件', breadcrumb: '核心 / 事件', tags: [{text: '部分', type: 'yellow'}, {text: '接口契约', type: 'blue'}],
-                warning: '本页仅部分成员已接线：带「未接线」标记的接口不会在脚本中导出，调用前请核对标记。',
-                desc: '脚本全局事件回调，通过监听游戏内的底层行为，开发者可以实现各种自动化机制。',
-                methods: [
-                    { name: 'onPlayerBuildBlockEvent', desc: '玩家成功放置方块后触发。', syntax: 'function onPlayerBuildBlockEvent(id, x, y, z, side) {}', params: [{name: 'id', type: 'string', desc: '玩家唯一 ID'}, {name: 'x, y, z', type: 'number', desc: '方块坐标'}], code: `function onPlayerBuildBlockEvent(id, x, y, z, side) {\n    const blockType = block.getType(x, y, z);\n    if (blockType === 'minecraft:bedrock') {\n        block.setType(x, y, z, 'minecraft:air');\n        minecraft.clientMessage("§c你不能放置基岩！");\n    }\n}` },
-                    { name: 'onSendChatMessageEvent', desc: '玩家发送聊天消息时触发。', syntax: 'function onSendChatMessageEvent(message) {}', code: `function onSendChatMessageEvent(message) {\n    if (message.includes("刷屏")) {\n        return true; // 取消发送\n    }\n}` },
-                    { name: 'onTickEvent', desc: '服务器每 tick 触发一次。常用于定时器。', syntax: 'function onTickEvent() {}', code: `let tickCount = 0;\nfunction onTickEvent() {\n    tickCount++;\n    if (tickCount >= 100) { tickCount = 0; }\n}` },
-                    { name: 'onLeaveGameEvent', desc: '玩家离开游戏时触发。', syntax: 'function onLeaveGameEvent(playerId) {}', code: `function onLeaveGameEvent(playerId) {\n    minecraft.broadcast("§e有玩家离开了游戏");\n}` }
-                ]
-            },
-            'event-onbuild': { title: 'onPlayerBuildBlockEvent', breadcrumb: '事件 / 放置', tags: [{text: '已接线', type: 'green'}], desc: '见事件主页说明。', methods: [{name: 'onPlayerBuildBlockEvent', desc: '', syntax: '', code: `// 略`}] },
-            'event-onchat': { title: 'onSendChatMessageEvent', breadcrumb: '事件 / 聊天', tags: [{text: '已接线', type: 'green'}], desc: '见事件主页说明。', methods: [{name: 'onSendChatMessageEvent', desc: '', syntax: '', code: `// 略`}] },
-            'event-ontick': { title: 'onTickEvent', breadcrumb: '事件 / Tick', tags: [{text: '已接线', type: 'green'}], desc: '见事件主页说明。', methods: [{name: 'onTickEvent', desc: '', syntax: '', code: `// 略`}] },
-            'event-onleave': { title: 'onLeaveGameEvent', breadcrumb: '事件 / 离开', tags: [{text: '已接线', type: 'green'}], desc: '见事件主页说明。', methods: [{name: 'onLeaveGameEvent', desc: '', syntax: '', code: `// 略`}] },
+    sysUsers.push({ name, phone, u, p, role, balance: 0, wx: '未绑定', ali: '未绑定' });
+    localStorage.setItem('sys_users', JSON.stringify(sysUsers));
+    alert("注册成功！");
+    switchTab('login');
+}
 
-            'core-scriptbase': { title: 'ScriptBase', breadcrumb: '核心 / ScriptBase', tags: [{text: '已接线', type: 'green'}], desc: '基础脚本模块。用于管理生命周期、异步任务。', methods: [{ name: 'ScriptBase.mount', desc: '挂载子脚本。', syntax: 'ScriptBase.mount(name, callback)', code: `ScriptBase.mount('teleport', () => {\n    console.log("模块已注入");\n});` }] },
-            'core-minecraft': { title: 'Minecraft', breadcrumb: '核心 / Minecraft', tags: [{text: '已接线', type: 'green'}], desc: '游戏内核交互模块。', methods: [{ name: 'minecraft.clientMessage', desc: '发送本地消息。', syntax: 'minecraft.clientMessage(text)', code: `minecraft.clientMessage("§b欢迎登录！");` }] },
-            'core-world': { title: 'World', breadcrumb: '核心 / World', tags: [{text: '已接线', type: 'green'}], desc: '世界环境控制模块。', methods: [{ name: 'world.setTime', desc: '设置时间。', syntax: 'world.setTime(time)', code: `world.setTime(6000); // 正午` }] },
-            'core-actor': { title: 'Actor', breadcrumb: '核心 / Actor', tags: [{text: '已接线', type: 'green'}], desc: '实体控制模块。', methods: [{ name: 'actor.spawn', desc: '生成实体。', syntax: 'actor.spawn(type, x, y, z)', code: `actor.spawn('minecraft:zombie', 120, 65, 120);` }] },
-            'core-player': { title: 'Player', breadcrumb: '核心 / Player', tags: [{text: '已接线', type: 'green'}], desc: '玩家状态控制。', methods: [{ name: 'player.teleport', desc: '传送玩家。', syntax: 'player.teleport(id, x, y, z)', code: `player.teleport("Steve", 0, 64, 0);` }] },
-            'core-localplayer': { title: 'LocalPlayer', breadcrumb: '核心 / LocalPlayer', tags: [{text: '已接线', type: 'green'}], desc: '本地客户端玩家。', methods: [{ name: 'localplayer.getEntity', desc: '获取实体。', syntax: 'const me = localplayer.getEntity()', code: `const me = localplayer.getEntity();\nconsole.log(me.health);` }] },
-            'core-item': {
-                title: 'Item', breadcrumb: '核心 / Item', tags: [{text: '已接线', type: 'green'}], desc: '物品堆栈操作模块。',
-                methods: [
-                    { name: 'item.create', desc: '创建一个新的物品实例。', syntax: 'item.create(type, count)', code: `// 创建 64 个苹果\nconst apples = item.create('minecraft:apple', 64);` },
-                    { name: 'item.setDisplayName', desc: '修改物品名称。', syntax: 'item.setDisplayName(itemStack, name)', code: `const sword = item.create('minecraft:diamond_sword', 1);\nitem.setDisplayName(sword, "§d神器");` }
-                ]
-            },
-            'core-block': { title: 'Block', breadcrumb: '核心 / Block', tags: [{text: '已接线', type: 'green'}], desc: '方块模块。', methods: [{ name: 'block.setType', desc: '设置方块。', syntax: 'block.setType(x, y, z, type)', code: `block.setType(10, 64, 10, 'minecraft:diamond_block');` }] },
-            'core-nbt': { title: 'NBT', breadcrumb: '核心 / NBT', tags: [{text: '已接线', type: 'green'}], desc: '底层数据。', methods: [{ name: 'nbt.setEntityTag', desc: '修改NBT。', syntax: 'nbt.setEntityTag(e, k, v)', code: `nbt.setEntityTag(zombie.id, "IsImmuneToFire", 1);` }] },
-            'core-packet': { title: 'Packet', breadcrumb: '核心 / Packet', tags: [{text: '已接线', type: 'green'}], desc: '网络包。', methods: [{ name: 'packet.intercept', desc: '拦截包。', syntax: 'packet.intercept(name, cb)', code: `packet.intercept('send_chat', (data) => { return true; });` }] },
-            'core-wiring': { title: '接线状态', breadcrumb: '核心 / 接线', tags: [{text: '部分', type: 'yellow'}], desc: '查询状态。', methods: [{ name: 'wiring.check', desc: '检查。', syntax: 'wiring.check(api)', code: `wiring.check('minecraft');` }] },
+function doLogin() {
+    const u = document.getElementById('l-user').value.trim();
+    const p = document.getElementById('l-pass').value.trim();
+    let user = sysUsers.find(x => (x.u === u || x.phone === u) && x.p === p);
+    
+    if(user) {
+        currentUser = user;
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('app').style.display = 'flex';
+        document.getElementById('top-avatar').innerText = user.name[0];
+        updateBalanceUI();
+        initMenu();
+        // 移动端菜单切换
+        document.getElementById('top-avatar').onclick = () => document.getElementById('sidebar').classList.toggle('on');
+    } else {
+        alert("账号或密码错误！");
+    }
+}
 
-            'ui-camera': { title: 'Camera', breadcrumb: '界面 / Camera', tags: [{text: '已接线', type: 'green'}], desc: '相机。', methods: [{ name: 'camera.setFov', desc: '设置视野。', syntax: 'camera.setFov(val)', code: `camera.setFov(90);` }] },
-            'ui-input': { title: 'Input', breadcrumb: '界面 / Input', tags: [{text: '已接线', type: 'green'}], desc: '输入。', methods: [{ name: 'input.onKeyDown', desc: '按键。', syntax: 'input.onKeyDown(key, cb)', code: `input.onKeyDown('key.f', () => {});` }] },
-            'ui-options': { title: 'Options', breadcrumb: '界面 / Options', tags: [{text: '已接线', type: 'green'}], desc: '设置。', methods: [{ name: 'options.setVolume', desc: '音量。', syntax: 'options.setVolume(ch, v)', code: `options.setVolume('music', 0.0);` }] },
-            'ui-media': { title: 'Media', breadcrumb: '界面 / Media', tags: [{text: '已接线', type: 'green'}], desc: '媒体。', methods: [{ name: 'media.playSound', desc: '播放。', syntax: 'media.playSound(id)', code: `media.playSound('random.orb');` }] },
-            'ui-menu': { title: 'Menu', breadcrumb: '界面 / Menu', tags: [{text: '已接线', type: 'green'}], desc: '菜单。', methods: [{ name: 'menu.addButton', desc: '按钮。', syntax: 'menu.addButton(l, cb)', code: `menu.addCustomButton('main', '回城', () => {});` }] },
-            'ui-gui': { title: 'Gui', breadcrumb: '界面 / Gui', tags: [{text: '已接线', type: 'green'}], desc: '界面。', methods: [{ name: 'gui.drawText', desc: '文字。', syntax: 'gui.drawText(t, x, y)', code: `gui.drawText("§c血量", 10, 10);` }] },
-            'ui-i18n': { title: 'I18n', breadcrumb: '界面 / I18n', tags: [{text: '已接线', type: 'green'}], desc: '多语言。', methods: [{ name: 'i18n.translate', desc: '翻译。', syntax: 'i18n.translate(k)', code: `i18n.translate('stone');` }] },
+function logout() {
+    currentUser = null;
+    document.getElementById('auth-screen').style.display = 'block';
+    document.getElementById('app').style.display = 'none';
+}
 
-            'sys-sp': { title: 'Sp', breadcrumb: '系统 / Sp', tags: [{text: '已接线', type: 'green'}], desc: '存储。', methods: [{ name: 'sp.putString', desc: '存。', syntax: 'sp.putString(k, v)', code: `sp.putString('k', 'v');` }] },
-            'sys-network': { title: 'Network', breadcrumb: '系统 / Network', tags: [{text: '已接线', type: 'green'}], desc: '网络。', methods: [{ name: 'network.get', desc: 'GET。', syntax: 'network.get(u, cb)', code: `network.get('api.com', (e, r) => {});` }] },
-            'sys-socket': { title: 'Socket', breadcrumb: '系统 / Socket', tags: [{text: '已接线', type: 'green'}], desc: '长连接。', methods: [{ name: 'socket.connect', desc: '连接。', syntax: 'socket.connect(u)', code: `socket.connect('wss://chat');` }] },
-            'sys-netease': { title: 'NetEase', breadcrumb: '系统 / NetEase', tags: [{text: '部分', type: 'yellow'}], desc: '网易接口。', methods: [{ name: 'netease.getVersion', desc: '版本。', syntax: 'netease.getVersion()', code: `netease.getVersion();` }] },
-            'sys-os': { title: 'Os', breadcrumb: '系统 / Os', tags: [{text: '已接线', type: 'green'}], desc: '文件。', methods: [{ name: 'os.readFile', desc: '读文件。', syntax: 'os.readFile(p)', code: `os.readFile('/sdcard/a.json');` }] }
-        };
+function updateBalanceUI() {
+    document.getElementById('top-balance').innerText = `¥ ${currentUser.balance.toLocaleString('zh-CN', {minimumFractionDigits:2})}`;
+}
 
-        // ================= 配置与验证逻辑 =================
-        let appConfig = { level1: true, qq: true, network: true, f12: true, level2: false };
-        let currentCode = "";
-        let l2Hash = localStorage.getItem('wb_l2_hash') || "";
+// ================= 渲染左侧 32 个菜单 =================
+function initMenu() {
+    let h = '';
+    MENU_DATA.forEach(g => {
+        h += `<div class="m-group">${g.group}</div>`;
+        g.items.forEach(item => {
+            h += `<div class="m-item" id="nav-${item.id}" onclick="go('${item.id}', '${item.name}')">${item.name}</div>`;
+        });
+    });
+    document.getElementById('menu-box').innerHTML = h;
+    go('dashboard', '📈 数据大盘'); // 默认显示首页
+}
 
-        function loadConfig() {
-            const saved = localStorage.getItem('wb_config');
-            if (saved) { try { appConfig = JSON.parse(saved); } catch(e){} }
-            
-            document.getElementById('toggle-level1').checked = appConfig.level1;
-            document.getElementById('toggle-qq').checked = appConfig.qq;
-            document.getElementById('toggle-network').checked = appConfig.network;
-            document.getElementById('toggle-f12').checked = appConfig.f12;
-            document.getElementById('toggle-level2').checked = appConfig.level2;
-            
-            if(appConfig.f12) enableF12(); else disableF12();
-            updateAuthUI();
-            document.getElementById('qq-input').value = "2603586344";
-            document.getElementById('support-qq-text').innerText = "2603586344";
-        }
+// ================= 核心：页面路由与渲染 =================
+function go(id, name) {
+    // 1. 高亮菜单
+    document.querySelectorAll('.m-item').forEach(el => el.classList.remove('on'));
+    const nav = document.getElementById('nav-' + id);
+    if(nav) nav.classList.add('on');
+    
+    // 2. 改标题
+    document.getElementById('page-title').innerText = name;
+    
+    // 3. 手机端点击后收起菜单
+    if(window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('on');
 
-        function updateConfig(key, val) {
-            appConfig[key] = val;
-            localStorage.setItem('wb_config', JSON.stringify(appConfig));
-            if (key === 'f12') { val ? enableF12() : disableF12(); }
-            if (key === 'level1') { updateAuthUI(); }
-            if (key === 'level2') {
-                document.getElementById('level2-settings-panel').style.display = val ? 'block' : 'none';
-            }
-        }
+    // 4. 渲染页面内容
+    const box = document.getElementById('content-box');
+    box.innerHTML = `<div class="box"><h3>正在加载模块...</h3><p style="color:#64748b">请稍候。</p></div>`; 
 
-        function updateAuthUI() {
-            const display = appConfig.level1 ? 'block' : 'none';
-            document.getElementById('group-pwd').style.display = display;
-            document.getElementById('group-phone').style.display = display;
-            document.getElementById('group-code').style.display = display;
-            document.getElementById('group-qq').style.display = (appConfig.level1 && appConfig.qq) ? 'block' : 'none';
-        }
+    setTimeout(() => {
+        let html = '';
+        switch(id) {
+            case 'dashboard':
+                html = `
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-bottom:20px">
+                        <div class="box" style="margin:0"><h3>今日活跃</h3><div style="font-size:28px;color:#2563eb;font-weight:bold">12,450</div></div>
+                        <div class="box" style="margin:0"><h3>项目总数</h3><div style="font-size:28px;color:#10b981;font-weight:bold">38 个</div></div>
+                        <div class="box" style="margin:0"><h3>总访问量</h3><div style="font-size:28px;color:#f59e0b;font-weight:bold">1.2M</div></div>
+                    </div>
+                    <div class="box"><h3>系统消息</h3><p>暂无新消息。</p></div>
+                `;
+                break;
 
-        function sendCode() {
-            const phone = document.getElementById('phone-input').value;
-            if (!/^1[3-9]\d{9}$/.test(phone)) { alert("请输入正确的11位手机号！"); return; }
-            currentCode = Math.floor(100000 + Math.random() * 900000).toString();
-            alert(`【WorldBox】您的验证码为：${currentCode}。`);
-            
-            const btn = document.getElementById('send-btn');
-            btn.disabled = true; let time = 60; btn.innerText = `${time}s 后重发`;
-            const timer = setInterval(() => {
-                time--; btn.innerText = `${time}s 后重发`;
-                if (time <= 0) { clearInterval(timer); btn.disabled = false; btn.innerText = "获取验证码"; }
-            }, 1000);
-        }
+            case 'balance':
+                html = `
+                    <div class="box">
+                        <h3>💰 项目余额详情</h3>
+                        <p style="font-size:14px;margin-bottom:10px;">当前可用余额：<strong style="color:#ef4444;font-size:20px;">¥ ${currentUser.balance.toLocaleString()}</strong></p>
+                        <p style="font-size:13px;color:#64748b;margin-bottom:20px;">可用余额将用于结算服务器租赁、API 调用及第三方服务费用。</p>
+                        <button class="btn-sm btn-green" onclick="recharge()" style="width:150px;padding:10px">模拟充值 ¥10,000</button>
+                    </div>
+                `;
+                break;
 
-        async function verifyLevel1() {
-            const errorMsg = document.getElementById('auth-error');
-            if (!appConfig.level1) { document.getElementById('auth-overlay').style.display = 'none'; return checkNext(); }
+            case 'fund':
+                html = `
+                    <div class="box">
+                        <h3>🏦 企业项目基金池</h3>
+                        <table class="table">
+                            <tr><th>基金名称</th><th>金额</th><th>状态</th></tr>
+                            <tr><td>世界盒子研发基金</td><td>¥ 5,000,000</td><td><span class="status s-green">正常</span></td></tr>
+                            <tr><td>项目运营储备金</td><td>¥ 2,000,000</td><td><span class="status s-green">正常</span></td></tr>
+                        </table>
+                    </div>
+                `;
+                break;
 
-            if (appConfig.network) {
-                errorMsg.innerText = "⏳ 正在校验网络环境..."; errorMsg.style.color = "#2563eb"; errorMsg.style.display = 'block';
-                await new Promise(r => setTimeout(r, 600)); 
-                errorMsg.style.color = "#ef4444";
-            }
+            case 'bind_wx':
+            case 'bind_ali':
+                const isWx = id === 'bind_wx';
+                const bindStatus = isWx ? currentUser.wx : currentUser.ali;
+                const channelName = isWx ? '微信' : '支付宝';
+                html = `
+                    <div class="box">
+                        <h3>${isWx ? '💬' : '🐜'} 绑定${channelName}</h3>
+                        <p style="font-size:14px;margin-bottom:15px">当前状态：<span class="status ${bindStatus === '未绑定' ? 's-red' : 's-green'}">${bindStatus}</span></p>
+                        ${bindStatus === '未绑定' 
+                            ? `<button class="btn-sm btn-green" onclick="doBind('${isWx?'wx':'ali'}')" style="width:150px;padding:10px">立即绑定</button>`
+                            : `<button class="btn-sm btn-gray" onclick="unbind('${isWx?'wx':'ali'}')" style="width:150px;padding:10px">解除绑定</button>`
+                        }
+                    </div>
+                `;
+                break;
 
-            const pwd = document.getElementById('password-input').value;
-            const phone = document.getElementById('phone-input').value;
-            const qq = document.getElementById('qq-input').value;
-            const code = document.getElementById('code-input').value;
+            case 'proj_run':
+                html = `
+                    <div class="box">
+                        <h3>🚀 项目运行状态</h3>
+                        <table class="table">
+                            <tr><th>项目名称</th><th>运行状态</th><th>CPU/内存</th><th>操作</th></tr>
+                            <tr><td>WorldBox 核心服务</td><td><span class="status s-green">运行中</span></td><td>12% / 1.2GB</td><td><button class="btn-sm btn-red" onclick="alert('已发送重启指令')">重启</button></td></tr>
+                            <tr><td>世界盒子 API 网关</td><td><span class="status s-green">运行中</span></td><td>5% / 256MB</td><td><button class="btn-sm btn-red" onclick="alert('已发送重启指令')">重启</button></td></tr>
+                        </table>
+                    </div>
+                `;
+                break;
+                
+            case 'company':
+                html = `
+                    <div class="box">
+                        <h3>🏢 旗下企业管理</h3>
+                        <table class="table">
+                            <tr><th>企业名称</th><th>法人</th><th>认证状态</th></tr>
+                            <tr><td>世界盒子项目组</td><td>${currentUser.name}</td><td><span class="status s-green">已认证</span></td></tr>
+                        </table>
+                    </div>
+                `;
+                break;
+                
+            case 'help':
+                html = `
+                    <div class="box">
+                        <h3>❓ 帮助与客服</h3>
+                        <p>官方客服 QQ：<strong>2603586344</strong></p>
+                        <p style="margin-top:10px;color:#64748b;font-size:13px">如有任何业务问题，请联系项目组管理员。</p>
+                    </div>
+                `;
+                break;
 
-            const isPwd = (pwd === "TR123efhkopjk");
-            const isPhone = /^1[3-9]\d{9}$/.test(phone);
-            const isQQ = appConfig.qq ? (qq === "2603586344") : true;
-            const isCode = (code === currentCode && code !== "");
-
-            if (isPwd && isPhone && isQQ && isCode) {
-                document.getElementById('auth-overlay').style.display = 'none';
-                checkNext();
-            } else {
-                errorMsg.innerText = "❌ 验证失败，请检查信息！"; errorMsg.style.display = 'block';
-                setTimeout(() => { errorMsg.style.display = 'none'; }, 3000);
-            }
-        }
-
-        function checkNext() {
-            if (appConfig.level2 && l2Hash) {
-                document.getElementById('level2-overlay').classList.add('active');
-            } else {
-                enterDashboard();
-            }
-        }
-
-        async function verifyLevel2() {
-            const inputPwd = document.getElementById('level2-input').value;
-            const inputHash = await sha256(inputPwd);
-            if (inputHash === l2Hash) {
-                document.getElementById('level2-overlay').classList.remove('active');
-                enterDashboard();
-            } else {
-                const err = document.getElementById('level2-error');
-                err.style.display = 'block'; setTimeout(() => { err.style.display = 'none'; }, 3000);
-            }
-        }
-
-        async function saveLevel2Pwd() {
-            const pwd = document.getElementById('new-level2-input').value;
-            const msg = document.getElementById('settings-msg');
-            if (!appConfig.level2) { alert("请先开启二级密码开关！"); return; }
-            if (pwd.trim() === "") {
-                localStorage.removeItem('wb_l2_hash'); l2Hash = ""; alert("二级密码已清空！"); return;
-            }
-            l2Hash = await sha256(pwd);
-            localStorage.setItem('wb_l2_hash', l2Hash);
-            msg.style.display = 'block'; setTimeout(() => { msg.style.display = 'none'; }, 3000);
-            document.getElementById('new-level2-input').value = '';
-        }
-
-        function copyQQ() {
-            navigator.clipboard.writeText("2603586344").then(() => alert("✅ 客服 QQ 号已复制：2603586344"));
-        }
-
-        function enterDashboard() {
-            document.getElementById('app-container').style.display = 'flex';
-            initApp();
-        }
-
-        // ================= 渲染逻辑 =================
-        function initApp() {
-            const menuContainer = document.getElementById('sidebar-menu');
-            let html = '';
-            menuTree.forEach(section => {
-                html += `<div class="nav-section"><div class="nav-title">${section.group}</div>`;
-                section.items.forEach(item => {
-                    const badgeHtml = item.tag ? `<span class="badge ${item.tag.type}">${item.tag.text}</span>` : '';
-                    html += `<a class="nav-item" data-id="${item.id}" href="#/${item.id}"><span>${item.name}</span> ${badgeHtml}</a>`;
-                    if (item.children) {
-                        item.children.forEach(child => {
-                            html += `<a class="nav-item sub" data-id="${child.id}" href="#/${child.id}"><span>${child.name}</span></a>`;
-                        });
-                    }
-                });
-                html += `</div>`;
-            });
-            menuContainer.innerHTML = html;
-
-            window.addEventListener('hashchange', handleRoute);
-            if (!window.location.hash) window.location.hash = '#/guide-overview';
-            else handleRoute();
-        }
-
-        function highlightCode(code) {
-            if(!code) return '';
-            let escaped = code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-            return escaped.replace(/'([^']*)'/g, '<span class="code-string">\'$1\'</span>').replace(/\b(function|const|let)\b/g, '<span class="code-keyword">$1</span>');
-        }
-
-        function handleRoute() {
-            const hash = window.location.hash.replace('#/', '') || 'guide-overview';
-            const data = docData[hash];
-            const contentArea = document.getElementById('content-area');
-            
-            if (!data) { contentArea.innerHTML = "<h1>模块完善中...</h1>"; return; }
-
-            document.querySelectorAll('.nav-item').forEach(el => {
-                el.classList.remove('active');
-                if(el.getAttribute('data-id') === hash) el.classList.add('active');
-            });
-
-            let html = `
-                <div class="breadcrumb">${data.breadcrumb}</div>
-                <h1>${data.title}</h1>
-                <div class="tags-row">${data.tags ? data.tags.map(t => `<span class="badge ${t.type}" style="transform:none; padding:4px 10px;">${t.text}</span>`).join('') : ''}</div>
-                ${data.warning ? `<div class="warning-box"><span>⚠️</span> ${data.warning}</div>` : ''}
-                <div class="page-desc">${data.desc}</div>
-            `;
-
-            if(data.methods) {
-                data.methods.forEach(m => {
-                    html += `
-                        <div class="method-block">
-                            <div class="method-title">${m.name}</div>
-                            <div class="method-desc">${m.desc}</div>
-                            <h3>语法</h3>
-                            <pre><code>${highlightCode(m.syntax)}</code></pre>
-                            <h3>示例代码</h3>
-                            <pre><code>${highlightCode(m.code)}</code></pre>
+            default:
+                // 其余 20 多个模块的通用占位展示
+                html = `
+                    <div class="box">
+                        <h3>${name} 模块</h3>
+                        <p style="color:#64748b;font-size:14px;line-height:1.6;margin-top:15px;">
+                            这是世界盒子项目组的企业级业务模块，用于执行 <strong>${name.replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, '')}</strong> 相关操作。<br><br>
+                            该模块已成功连接至服务器，所有操作将记录在系统的安全审计日志中。
+                        </p>
+                        <div style="margin-top:20px;padding:20px;background:#f8fafc;border:1px dashed #cbd5e1;text-align:center;border-radius:8px;color:#94a3b8">
+                            暂无更多业务数据
                         </div>
-                    `;
-                });
-            }
-            contentArea.innerHTML = html;
-            window.scrollTo(0, 0);
+                    </div>
+                `;
         }
+        box.innerHTML = html;
+    }, 50);
+}
 
-        // 启动
-        loadConfig();
-    </script>
+// ================= 业务模拟函数 =================
+function recharge() {
+    currentUser.balance += 10000;
+    // 更新数据库
+    let idx = sysUsers.findIndex(x => x.u === currentUser.u);
+    sysUsers[idx].balance = currentUser.balance;
+    localStorage.setItem('sys_users', JSON.stringify(sysUsers));
+    
+    updateBalanceUI();
+    go('balance', '💳 项目余额'); // 刷新页面
+    alert("充值成功！已到账 ¥10,000");
+}
+
+function doBind(type) {
+    currentUser[type] = type === 'wx' ? '已绑定微信 (User_888)' : '已绑定支付宝 (ali***@mail.com)';
+    let idx = sysUsers.findIndex(x => x.u === currentUser.u);
+    sysUsers[idx] = currentUser;
+    localStorage.setItem('sys_users', JSON.stringify(sysUsers));
+    
+    go(type === 'wx' ? 'bind_wx' : 'bind_ali', type === 'wx' ? '💬 绑定微信' : '🐜 绑定支付宝');
+}
+
+function unbind(type) {
+    currentUser[type] = '未绑定';
+    let idx = sysUsers.findIndex(x => x.u === currentUser.u);
+    sysUsers[idx] = currentUser;
+    localStorage.setItem('sys_users', JSON.stringify(sysUsers));
+    
+    go(type === 'wx' ? 'bind_wx' : 'bind_ali', type === 'wx' ? '💬 绑定微信' : '🐜 绑定支付宝');
+}
+</script>
 </body>
 </html>
