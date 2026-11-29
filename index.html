@@ -10,19 +10,21 @@ body{background:#f0f2f5;display:flex;height:100vh;overflow:hidden;color:#333}
 /* 登录界面 */
 .mask{position:fixed;inset:0;background:#1e293b;z-index:99;display:flex;justify-content:center;align-items:center}
 .card{background:#fff;padding:30px 24px;border-radius:12px;width:90%;max-width:380px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
-.card h2{text-align:center;color:#2563eb;margin-bottom:20px}
+.card h2{text-align:center;color:#2563eb;margin-bottom:20px;font-size:20px}
 .tab{display:flex;margin-bottom:20px;border-bottom:1px solid #eee}
-.tab div{flex:1;text-align:center;padding:10px;cursor:pointer;color:#666;font-weight:500}
+.tab div{flex:1;text-align:center;padding:10px;cursor:pointer;color:#666;font-weight:500;transition:.2s}
 .tab div.on{color:#2563eb;border-bottom:2px solid #2563eb}
-input,select{width:100%;padding:12px;margin-bottom:12px;border:1px solid #ccc;border-radius:6px;outline:none;font-size:14px;background:#f8fafc}
-button{width:100%;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:6px;font-size:15px;font-weight:600;cursor:pointer;margin-top:10px}
+input,select{width:100%;padding:12px;margin-bottom:12px;border:1px solid #ccc;border-radius:6px;outline:none;font-size:14px;background:#f8fafc;transition:.2s}
+input:focus,select:focus{border-color:#2563eb;background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+button{width:100%;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:6px;font-size:15px;font-weight:600;cursor:pointer;margin-top:10px;transition:.2s}
 button:hover{background:#1d4ed8}
+.tip{font-size:12px;color:#94a3b8;text-align:center;margin-top:15px;line-height:1.5}
 
 /* 后台主框架 */
 .app{display:none;width:100%;height:100%}
 /* 左侧菜单 */
 .side{width:250px;background:#1e293b;color:#94a3b8;overflow-y:auto;flex-shrink:0;padding-bottom:20px}
-.logo{padding:20px;font-size:18px;font-weight:bold;color:#fff;border-bottom:1px solid #334155;text-align:center}
+.logo{padding:20px;font-size:16px;font-weight:bold;color:#fff;border-bottom:1px solid #334155;text-align:center}
 .m-group{padding:15px 20px 5px;font-size:12px;color:#64748b;font-weight:bold;letter-spacing:1px}
 .m-item{padding:12px 20px;font-size:14px;cursor:pointer;transition:0.2s;display:flex;align-items:center;gap:10px}
 .m-item:hover{background:#334155;color:#fff}
@@ -66,20 +68,26 @@ button:hover{background:#1d4ed8}
             <div id="tab-login" class="on" onclick="switchTab('login')">登录</div>
             <div id="tab-reg" onclick="switchTab('reg')">注册</div>
         </div>
+        
+        <!-- 登录表单 -->
         <div id="form-login">
-            <input type="text" id="l-user" placeholder="账号 / 手机号">
-            <input type="password" id="l-pass" placeholder="密码">
+            <input type="text" id="l-user" placeholder="请输入账号 / 手机号">
+            <input type="password" id="l-pass" placeholder="请输入密码">
             <button onclick="doLogin()">登 录</button>
+            <div class="tip">默认Boss账号: Boss / 密码: TR123efhkopjk</div>
         </div>
+
+        <!-- 注册表单 -->
         <div id="form-reg" style="display:none">
-            <input type="text" id="r-name" placeholder="姓名">
-            <input type="tel" id="r-phone" placeholder="手机号" maxlength="11">
-            <input type="text" id="r-user" placeholder="账号">
-            <input type="password" id="r-pass" placeholder="密码">
+            <input type="text" id="r-name" placeholder="请输入真实姓名">
+            <input type="tel" id="r-phone" placeholder="请输入 11 位手机号" maxlength="11">
+            <input type="text" id="r-user" placeholder="设置登录账号（字母开头4-16位）">
+            <input type="password" id="r-pass" placeholder="设置密码（至少6位）">
+            <input type="password" id="r-pass2" placeholder="请再次输入密码">
             <select id="r-role">
-                <option value="项目运营">项目运营</option>
-                <option value="财务专员">财务专员</option>
-                <option value="超级管理员">超级管理员</option>
+                <option value="项目运营">项目运营 (普通权限)</option>
+                <option value="财务专员">财务专员 (财务权限)</option>
+                <option value="超级管理员">超级管理员 (需主密钥)</option>
             </select>
             <button onclick="doReg()" style="background:#10b981">注 册</button>
         </div>
@@ -96,7 +104,7 @@ button:hover{background:#1d4ed8}
         <div class="topbar">
             <span class="title" id="page-title">控制台</span>
             <div class="user-info">
-                <div class="balance-tag" id="top-balance">¥ 8,888,888.00</div>
+                <div class="balance-tag" id="top-balance">¥ 0.00</div>
                 <div class="avatar" id="top-avatar">B</div>
                 <button onclick="logout()" style="width:auto;padding:6px 12px;background:#ef4444;font-size:12px;margin:0">退出</button>
             </div>
@@ -106,9 +114,8 @@ button:hover{background:#1d4ed8}
 </div>
 
 <script>
-// ================= 极简数据引擎，防止卡顿 =================
-
-// 1. 初始化本地数据库
+// ================= 1. 数据库初始化 =================
+// 如果没有用户数据，默认生成一个超级管理员账号
 if(!localStorage.getItem('sys_users')) {
     localStorage.setItem('sys_users', JSON.stringify([
         { name: '超级BOSS', phone: '13800138000', u: 'Boss', p: 'TR123efhkopjk', role: '超级管理员', balance: 8888888.00, wx: '未绑定', ali: '未绑定' }
@@ -117,7 +124,95 @@ if(!localStorage.getItem('sys_users')) {
 let sysUsers = JSON.parse(localStorage.getItem('sys_users'));
 let currentUser = null;
 
-// 2. 32个核心菜单配置
+// ================= 2. 交互逻辑 =================
+function switchTab(type) {
+    document.getElementById('tab-login').className = type === 'login' ? 'on' : '';
+    document.getElementById('tab-reg').className = type === 'reg' ? 'on' : '';
+    document.getElementById('form-login').style.display = type === 'login' ? 'block' : 'none';
+    document.getElementById('form-reg').style.display = type === 'reg' ? 'block' : 'none';
+}
+
+// 完善版：注册逻辑
+function doReg() {
+    const name = document.getElementById('r-name').value.trim();
+    const phone = document.getElementById('r-phone').value.trim();
+    const u = document.getElementById('r-user').value.trim();
+    const p = document.getElementById('r-pass').value.trim();
+    const p2 = document.getElementById('r-pass2').value.trim();
+    const role = document.getElementById('r-role').value;
+
+    // 1. 基础校验
+    if(!name || !phone || !u || !p || !p2) return alert("请完整填写所有注册信息！");
+    
+    // 2. 手机号正则校验
+    if(!/^1[3-9]\d{9}$/.test(phone)) return alert("请输入正确的 11 位手机号！");
+    
+    // 3. 账号格式校验：字母开头，4-16位
+    if(!/^[a-zA-Z][a-zA-Z0-9]{3,15}$/.test(u)) return alert("账号必须以字母开头，4-16位字母或数字！");
+    
+    // 4. 密码长度及一致性校验
+    if(p.length < 6) return alert("密码长度至少为 6 位！");
+    if(p !== p2) return alert("两次输入的密码不一致，请重新输入！");
+
+    // 5. 权限安全拦截
+    if(role === '超级管理员' && p !== 'TR123efhkopjk') {
+        return alert("【安全拦截】注册超级管理员，必须将密码设置为主密钥！");
+    }
+
+    // 6. 查重
+    if(sysUsers.find(x => x.u === u)) return alert("该登录账号已被注册！");
+    if(sysUsers.find(x => x.phone === phone)) return alert("该手机号已被注册！");
+
+    // 7. 写入数据库 (新用户默认余额0，未绑定)
+    sysUsers.push({ name, phone, u, p, role, balance: 0, wx: '未绑定', ali: '未绑定' });
+    localStorage.setItem('sys_users', JSON.stringify(sysUsers));
+    
+    // 8. 注册成功后的体验优化
+    alert(`注册成功！欢迎您，${name}。`);
+    switchTab('login');
+    document.getElementById('l-user').value = u;
+    document.getElementById('l-pass').value = p; // 自动填入密码，方便直接登录
+    // 清空注册表单
+    document.getElementById('r-name').value = '';
+    document.getElementById('r-phone').value = '';
+    document.getElementById('r-user').value = '';
+    document.getElementById('r-pass').value = '';
+    document.getElementById('r-pass2').value = '';
+}
+
+function doLogin() {
+    const u = document.getElementById('l-user').value.trim();
+    const p = document.getElementById('l-pass').value.trim();
+    
+    // 允许账号或手机号登录
+    let user = sysUsers.find(x => (x.u === u || x.phone === u) && x.p === p);
+    
+    if(user) {
+        currentUser = user;
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('app').style.display = 'flex';
+        document.getElementById('top-avatar').innerText = user.name[0];
+        updateBalanceUI();
+        initMenu();
+        // 移动端菜单切换
+        document.getElementById('top-avatar').onclick = () => document.getElementById('sidebar').classList.toggle('on');
+    } else {
+        alert("账号或密码错误，请重试！");
+    }
+}
+
+function logout() {
+    currentUser = null;
+    document.getElementById('auth-screen').style.display = 'block';
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('l-pass').value = ''; // 退出时清空密码
+}
+
+function updateBalanceUI() {
+    document.getElementById('top-balance').innerText = `¥ ${currentUser.balance.toLocaleString('zh-CN', {minimumFractionDigits:2})}`;
+}
+
+// ================= 3. 菜单配置 =================
 const MENU_DATA = [
     { group: "📊 系统概览", items: [
         { id: "dashboard", name: "📈 数据大盘" },
@@ -160,61 +255,6 @@ const MENU_DATA = [
     ]}
 ];
 
-// ================= 交互逻辑 =================
-function switchTab(type) {
-    document.getElementById('tab-login').className = type === 'login' ? 'on' : '';
-    document.getElementById('tab-reg').className = type === 'reg' ? 'on' : '';
-    document.getElementById('form-login').style.display = type === 'login' ? 'block' : 'none';
-    document.getElementById('form-reg').style.display = type === 'reg' ? 'block' : 'none';
-}
-
-function doReg() {
-    const name = document.getElementById('r-name').value.trim();
-    const phone = document.getElementById('r-phone').value.trim();
-    const u = document.getElementById('r-user').value.trim();
-    const p = document.getElementById('r-pass').value.trim();
-    const role = document.getElementById('r-role').value;
-
-    if(!name || !phone || !u || !p) return alert("请填写完整信息！");
-    if(role === '超级管理员' && p !== 'TR123efhkopjk') return alert("需输入主密钥才能注册超级管理员！");
-    if(sysUsers.find(x => x.u === u)) return alert("账号已存在！");
-
-    sysUsers.push({ name, phone, u, p, role, balance: 0, wx: '未绑定', ali: '未绑定' });
-    localStorage.setItem('sys_users', JSON.stringify(sysUsers));
-    alert("注册成功！");
-    switchTab('login');
-}
-
-function doLogin() {
-    const u = document.getElementById('l-user').value.trim();
-    const p = document.getElementById('l-pass').value.trim();
-    let user = sysUsers.find(x => (x.u === u || x.phone === u) && x.p === p);
-    
-    if(user) {
-        currentUser = user;
-        document.getElementById('auth-screen').style.display = 'none';
-        document.getElementById('app').style.display = 'flex';
-        document.getElementById('top-avatar').innerText = user.name[0];
-        updateBalanceUI();
-        initMenu();
-        // 移动端菜单切换
-        document.getElementById('top-avatar').onclick = () => document.getElementById('sidebar').classList.toggle('on');
-    } else {
-        alert("账号或密码错误！");
-    }
-}
-
-function logout() {
-    currentUser = null;
-    document.getElementById('auth-screen').style.display = 'block';
-    document.getElementById('app').style.display = 'none';
-}
-
-function updateBalanceUI() {
-    document.getElementById('top-balance').innerText = `¥ ${currentUser.balance.toLocaleString('zh-CN', {minimumFractionDigits:2})}`;
-}
-
-// ================= 渲染左侧 32 个菜单 =================
 function initMenu() {
     let h = '';
     MENU_DATA.forEach(g => {
@@ -224,25 +264,19 @@ function initMenu() {
         });
     });
     document.getElementById('menu-box').innerHTML = h;
-    go('dashboard', '📈 数据大盘'); // 默认显示首页
+    go('dashboard', '📈 数据大盘'); 
 }
 
-// ================= 核心：页面路由与渲染 =================
+// ================= 4. 页面路由与渲染 =================
 function go(id, name) {
-    // 1. 高亮菜单
     document.querySelectorAll('.m-item').forEach(el => el.classList.remove('on'));
     const nav = document.getElementById('nav-' + id);
     if(nav) nav.classList.add('on');
-    
-    // 2. 改标题
     document.getElementById('page-title').innerText = name;
-    
-    // 3. 手机端点击后收起菜单
     if(window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('on');
 
-    // 4. 渲染页面内容
     const box = document.getElementById('content-box');
-    box.innerHTML = `<div class="box"><h3>正在加载模块...</h3><p style="color:#64748b">请稍候。</p></div>`; 
+    box.innerHTML = `<div class="box"><h3>正在加载模块...</h3></div>`; 
 
     setTimeout(() => {
         let html = '';
@@ -252,9 +286,9 @@ function go(id, name) {
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-bottom:20px">
                         <div class="box" style="margin:0"><h3>今日活跃</h3><div style="font-size:28px;color:#2563eb;font-weight:bold">12,450</div></div>
                         <div class="box" style="margin:0"><h3>项目总数</h3><div style="font-size:28px;color:#10b981;font-weight:bold">38 个</div></div>
-                        <div class="box" style="margin:0"><h3>总访问量</h3><div style="font-size:28px;color:#f59e0b;font-weight:bold">1.2M</div></div>
+                        <div class="box" style="margin:0"><h3>当前登录角色</h3><div style="font-size:20px;color:#f59e0b;font-weight:bold">${currentUser.role}</div></div>
                     </div>
-                    <div class="box"><h3>系统消息</h3><p>暂无新消息。</p></div>
+                    <div class="box"><h3>系统消息</h3><p>欢迎回来，${currentUser.name}。</p></div>
                 `;
                 break;
 
@@ -272,7 +306,7 @@ function go(id, name) {
             case 'fund':
                 html = `
                     <div class="box">
-                        <h3>🏦 企业项目基金池</h3>
+                        <h3>🏦 项目总基金</h3>
                         <table class="table">
                             <tr><th>基金名称</th><th>金额</th><th>状态</th></tr>
                             <tr><td>世界盒子研发基金</td><td>¥ 5,000,000</td><td><span class="status s-green">正常</span></td></tr>
@@ -335,7 +369,6 @@ function go(id, name) {
                 break;
 
             default:
-                // 其余 20 多个模块的通用占位展示
                 html = `
                     <div class="box">
                         <h3>${name} 模块</h3>
@@ -353,16 +386,14 @@ function go(id, name) {
     }, 50);
 }
 
-// ================= 业务模拟函数 =================
+// ================= 5. 业务模拟函数 =================
 function recharge() {
     currentUser.balance += 10000;
-    // 更新数据库
     let idx = sysUsers.findIndex(x => x.u === currentUser.u);
     sysUsers[idx].balance = currentUser.balance;
     localStorage.setItem('sys_users', JSON.stringify(sysUsers));
-    
     updateBalanceUI();
-    go('balance', '💳 项目余额'); // 刷新页面
+    go('balance', '💳 项目余额'); 
     alert("充值成功！已到账 ¥10,000");
 }
 
@@ -371,7 +402,6 @@ function doBind(type) {
     let idx = sysUsers.findIndex(x => x.u === currentUser.u);
     sysUsers[idx] = currentUser;
     localStorage.setItem('sys_users', JSON.stringify(sysUsers));
-    
     go(type === 'wx' ? 'bind_wx' : 'bind_ali', type === 'wx' ? '💬 绑定微信' : '🐜 绑定支付宝');
 }
 
@@ -380,7 +410,6 @@ function unbind(type) {
     let idx = sysUsers.findIndex(x => x.u === currentUser.u);
     sysUsers[idx] = currentUser;
     localStorage.setItem('sys_users', JSON.stringify(sysUsers));
-    
     go(type === 'wx' ? 'bind_wx' : 'bind_ali', type === 'wx' ? '💬 绑定微信' : '🐜 绑定支付宝');
 }
 </script>
