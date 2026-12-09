@@ -3,415 +3,645 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>世界盒子项目组控制中心</title>
+<title>AE PRIVACY INTELLIGENCE PLATFORM</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-body{background:#f0f2f5;display:flex;height:100vh;overflow:hidden;color:#333}
-/* 登录界面 */
-.mask{position:fixed;inset:0;background:#1e293b;z-index:99;display:flex;justify-content:center;align-items:center}
-.card{background:#fff;padding:30px 24px;border-radius:12px;width:90%;max-width:380px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
-.card h2{text-align:center;color:#2563eb;margin-bottom:20px;font-size:20px}
-.tab{display:flex;margin-bottom:20px;border-bottom:1px solid #eee}
-.tab div{flex:1;text-align:center;padding:10px;cursor:pointer;color:#666;font-weight:500;transition:.2s}
-.tab div.on{color:#2563eb;border-bottom:2px solid #2563eb}
-input,select{width:100%;padding:12px;margin-bottom:12px;border:1px solid #ccc;border-radius:6px;outline:none;font-size:14px;background:#f8fafc;transition:.2s}
-input:focus,select:focus{border-color:#2563eb;background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
-button{width:100%;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:6px;font-size:15px;font-weight:600;cursor:pointer;margin-top:10px;transition:.2s}
-button:hover{background:#1d4ed8}
-.tip{font-size:12px;color:#94a3b8;text-align:center;margin-top:15px;line-height:1.5}
+    /* ================= 全局变量与基础设置 ================= */
+    :root {
+        --primary: #a855f7;
+        --primary-grad: linear-gradient(90deg, #c084fc, #8b5cf6);
+        --bg: #f8fafc;
+        --text-main: #1e293b;
+        --text-muted: #94a3b8;
+        --border: #f1f5f9;
+        --card-bg: #ffffff;
+        --success: #10b981;
+        --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+    
+    /* 滚动条美化 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
 
-/* 后台主框架 */
-.app{display:none;width:100%;height:100%}
-/* 左侧菜单 */
-.side{width:250px;background:#1e293b;color:#94a3b8;overflow-y:auto;flex-shrink:0;padding-bottom:20px}
-.logo{padding:20px;font-size:16px;font-weight:bold;color:#fff;border-bottom:1px solid #334155;text-align:center}
-.m-group{padding:15px 20px 5px;font-size:12px;color:#64748b;font-weight:bold;letter-spacing:1px}
-.m-item{padding:12px 20px;font-size:14px;cursor:pointer;transition:0.2s;display:flex;align-items:center;gap:10px}
-.m-item:hover{background:#334155;color:#fff}
-.m-item.on{background:#2563eb;color:#fff;border-left:4px solid #60a5fa}
-/* 右侧主体 */
-.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
-.topbar{height:60px;background:#fff;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;padding:0 20px;box-shadow:0 2px 4px rgba(0,0,0,.02);z-index:10}
-.topbar .title{font-size:16px;font-weight:bold;color:#1e293b}
-.user-info{display:flex;align-items:center;gap:15px}
-.balance-tag{background:#eff6ff;color:#2563eb;padding:6px 12px;border-radius:20px;font-weight:bold;font-size:14px}
-.avatar{width:32px;height:32px;background:#2563eb;color:#fff;border-radius:50%;display:flex;justify-content:center;align-items:center;font-weight:bold;cursor:pointer;}
-.content{flex:1;overflow-y:auto;padding:24px}
-/* 页面通用组件 */
-.box{background:#fff;border-radius:10px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.1);margin-bottom:20px}
-.box h3{font-size:16px;margin-bottom:15px;color:#1e293b;padding-bottom:10px;border-bottom:1px solid #f1f5f9}
-.table{width:100%;border-collapse:collapse;font-size:14px}
-.table th,.table td{padding:12px;text-align:left;border-bottom:1px solid #e2e8f0}
-.table th{background:#f8fafc;color:#64748b;font-weight:500}
-.btn-sm{padding:6px 12px;font-size:12px;border-radius:4px;border:none;cursor:pointer;color:#fff;width:auto;margin:0}
-.btn-green{background:#10b981}
-.btn-red{background:#ef4444}
-.btn-gray{background:#94a3b8}
-.status{display:inline-block;padding:2px 8px;border-radius:12px;font-size:12px}
-.s-green{background:#dcfce7;color:#166534}
-.s-red{background:#fee2e2;color:#991b1b}
-/* 移动端适配 */
-@media (max-width: 768px) {
-    .side{position:fixed;left:-250px;height:100%;z-index:100;transition:0.3s;box-shadow:2px 0 10px rgba(0,0,0,.2)}
-    .side.on{left:0}
-    .topbar{padding:0 15px}
-}
+    /* ================= 登录/注册界面 (高度还原截图) ================= */
+    #auth-screen { position: fixed; inset: 0; background: #fff; z-index: 999; display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; }
+    .auth-container { width: 100%; max-width: 400px; padding: 40px 20px; text-align: center; }
+    
+    .logo-box { width: 70px; height: 70px; background: var(--primary-grad); border-radius: 20px; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 20px rgba(168, 85, 247, 0.3); }
+    .logo-box svg { width: 35px; height: 35px; fill: #fff; }
+    
+    .auth-title { font-size: 18px; font-weight: bold; color: #1e293b; margin-bottom: 5px; }
+    .auth-subtitle { font-size: 12px; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 30px; text-transform: uppercase; }
+
+    .auth-tabs { display: flex; justify-content: space-around; margin-bottom: 30px; border-bottom: 1px solid var(--border); }
+    .auth-tab { padding: 10px 20px; font-size: 16px; color: var(--text-muted); cursor: pointer; position: relative; }
+    .auth-tab.active { color: var(--text-main); font-weight: bold; }
+    .auth-tab.active::after { content: ''; position: absolute; bottom: -1px; left: 20%; width: 60%; height: 2px; background: var(--primary); }
+
+    .input-group { text-align: left; margin-bottom: 20px; }
+    .input-group label { display: block; font-size: 14px; color: #64748b; margin-bottom: 8px; }
+    .input-group input { width: 100%; padding: 12px 0; border: none; border-bottom: 1px solid #e2e8f0; background: transparent; font-size: 16px; color: #1e293b; outline: none; transition: 0.3s; }
+    .input-group input:focus { border-bottom-color: var(--primary); }
+    .input-group input::placeholder { color: #cbd5e1; font-size: 15px; }
+    .input-hint { font-size: 12px; color: #94a3b8; margin-top: 5px; }
+
+    /* 人机验证 */
+    .captcha-group { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .captcha-group label { font-size: 14px; color: #64748b; }
+    .captcha-math { font-size: 18px; font-weight: bold; color: #a855f7; letter-spacing: 1px; }
+    .captcha-input { width: 80px !important; border-bottom: 1px solid #e2e8f0; text-align: right; }
+
+    .btn-auth { width: 100%; padding: 15px; background: var(--primary-grad); color: #fff; border: none; border-radius: 25px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 20px; box-shadow: 0 4px 15px rgba(168, 85, 247, 0.3); transition: 0.2s; }
+    .btn-auth:hover { opacity: 0.9; transform: translateY(-1px); }
+
+    .footer-text { font-size: 12px; color: #cbd5e1; margin-top: 40px; }
+
+    /* ================= 主应用界面 ================= */
+    #app-screen { display: none; width: 100%; height: 100%; }
+    .sidebar { width: 240px; background: #fff; border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+    .side-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .side-logo { width: 30px; height: 30px; background: var(--primary-grad); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; font-size: 14px; }
+    .side-header h1 { font-size: 15px; color: #1e293b; }
+    
+    .nav-list { flex: 1; overflow-y: auto; padding: 10px; }
+    .nav-item { padding: 12px 15px; border-radius: 8px; font-size: 14px; color: #475569; cursor: pointer; margin-bottom: 5px; transition: 0.2s; display: flex; align-items: center; gap: 10px; }
+    .nav-item:hover { background: #f8fafc; color: var(--primary); }
+    .nav-item.active { background: rgba(168, 85, 247, 0.1); color: var(--primary); font-weight: bold; }
+    
+    .main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #f8fafc; }
+    .top-bar { height: 60px; background: #fff; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; padding: 0 20px; }
+    .page-title { font-size: 16px; font-weight: bold; color: #1e293b; }
+    .user-info { display: flex; align-items: center; gap: 15px; font-size: 14px; }
+    .user-score { background: rgba(168, 85, 247, 0.1); color: var(--primary); padding: 4px 10px; border-radius: 20px; font-weight: bold; }
+    
+    .content-scroll { flex: 1; overflow-y: auto; padding: 20px; }
+    
+    /* 卡片样式 */
+    .card { background: #fff; border-radius: 12px; padding: 20px; border: 1px solid var(--border); margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.02); }
+    .card h3 { font-size: 16px; margin-bottom: 15px; color: #1e293b; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    
+    /* 表单/输入框 */
+    .input-row { display: flex; gap: 10px; margin-bottom: 15px; }
+    input[type="text"], input[type="number"], select, textarea { width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; outline: none; background: #f8fafc; transition: 0.2s; }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); background: #fff; }
+    textarea { resize: vertical; min-height: 80px; }
+    .btn { padding: 12px 20px; background: var(--primary-grad); color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: #64748b; }
+    
+    /* 各种特定页面排版 */
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
+    .stat-card { background: #fff; padding: 20px; border-radius: 12px; text-align: center; border: 1px solid var(--border); }
+    .stat-card h2 { font-size: 24px; color: var(--primary); }
+    .stat-card p { font-size: 13px; color: var(--text-muted); margin-top: 5px; }
+
+    /* 社区帖子 */
+    .post-item { border-bottom: 1px solid var(--border); padding: 15px 0; }
+    .post-item:last-child { border-bottom: none; }
+    .post-header { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; color: var(--text-muted); }
+    .post-title { font-size: 15px; font-weight: bold; color: #1e293b; margin-bottom: 5px; }
+    .post-content { font-size: 14px; color: #475569; line-height: 1.5; }
+
+    /* 表格 */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: #64748b; font-weight: normal; }
+    
+    /* 响应式 */
+    @media (max-width: 768px) {
+        .sidebar { position: fixed; left: -250px; height: 100%; z-index: 100; transition: 0.3s; }
+        .sidebar.open { left: 0; }
+        .stat-grid { grid-template-columns: 1fr; }
+        .mobile-menu-btn { display: block !important; }
+    }
+    .mobile-menu-btn { display: none; padding: 5px 10px; background: transparent; border: 1px solid #ccc; border-radius: 4px; }
 </style>
 </head>
 <body>
 
-<!-- 登录层 -->
-<div class="mask" id="auth-screen">
-    <div class="card">
-        <h2>世界盒子控制中心</h2>
-        <div class="tab">
-            <div id="tab-login" class="on" onclick="switchTab('login')">登录</div>
-            <div id="tab-reg" onclick="switchTab('reg')">注册</div>
-        </div>
-        
-        <!-- 登录表单 -->
-        <div id="form-login">
-            <input type="text" id="l-user" placeholder="请输入账号 / 手机号">
-            <input type="password" id="l-pass" placeholder="请输入密码">
-            <button onclick="doLogin()">登 录</button>
-            <div class="tip">默认Boss账号: Boss / 密码: TR123efhkopjk</div>
-        </div>
-
-        <!-- 注册表单 -->
-        <div id="form-reg" style="display:none">
-            <input type="text" id="r-name" placeholder="请输入真实姓名">
-            <input type="tel" id="r-phone" placeholder="请输入 11 位手机号" maxlength="11">
-            <input type="text" id="r-user" placeholder="设置登录账号（字母开头4-16位）">
-            <input type="password" id="r-pass" placeholder="设置密码（至少6位）">
-            <input type="password" id="r-pass2" placeholder="请再次输入密码">
-            <select id="r-role">
-                <option value="项目运营">项目运营 (普通权限)</option>
-                <option value="财务专员">财务专员 (财务权限)</option>
-                <option value="超级管理员">超级管理员 (需主密钥)</option>
-            </select>
-            <button onclick="doReg()" style="background:#10b981">注 册</button>
-        </div>
-    </div>
-</div>
-
-<!-- 主后台 -->
-<div class="app" id="app">
-    <div class="side" id="sidebar">
-        <div class="logo">世界盒子项目组</div>
-        <div id="menu-box"></div>
-    </div>
-    <div class="main">
-        <div class="topbar">
-            <span class="title" id="page-title">控制台</span>
-            <div class="user-info">
-                <div class="balance-tag" id="top-balance">¥ 0.00</div>
-                <div class="avatar" id="top-avatar">B</div>
-                <button onclick="logout()" style="width:auto;padding:6px 12px;background:#ef4444;font-size:12px;margin:0">退出</button>
+    <!-- ================= 1. 登录/注册界面 ================= -->
+    <div id="auth-screen">
+        <div class="auth-container">
+            <div class="logo-box">
+                <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
             </div>
+            <div class="auth-title">AE PRIVACY</div>
+            <div class="auth-subtitle">INTELLIGENCE PLATFORM</div>
+
+            <div class="auth-tabs">
+                <div class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">登录</div>
+                <div class="auth-tab" id="tab-reg" onclick="switchAuthTab('reg')">注册</div>
+            </div>
+
+            <!-- 登录表单 -->
+            <div id="form-login" style="display: block;">
+                <div class="input-group">
+                    <label>用户 ID</label>
+                    <input type="text" id="login-id" placeholder="纯数字或纯英文">
+                </div>
+                <div class="input-group">
+                    <label>登录密码</label>
+                    <input type="password" id="login-pass" placeholder="请输入密码">
+                </div>
+                <div class="captcha-group">
+                    <label>人机验证</label>
+                    <div class="captcha-math" id="login-captcha-text">-- + -- = ?</div>
+                    <input type="number" class="captcha-input" id="login-captcha-input" placeholder="计算结果">
+                </div>
+                <button class="btn-auth" onclick="doLogin()">登录平台</button>
+            </div>
+
+            <!-- 注册表单 -->
+            <div id="form-reg" style="display: none;">
+                <div class="input-group">
+                    <label>用户名</label>
+                    <input type="text" id="reg-name" placeholder="中文 / 数字，最多 10 个字符">
+                    <div class="input-hint">仅支持中文与数字，其他字符不支持</div>
+                </div>
+                <div class="input-group">
+                    <label>用户 ID</label>
+                    <input type="text" id="reg-id" placeholder="纯数字 / 纯英文，最多 15 位">
+                    <div class="input-hint">ID 不可重复，登录时使用</div>
+                </div>
+                <div class="input-group">
+                    <label>登录密码</label>
+                    <input type="password" id="reg-pass" placeholder="最少 6 位">
+                </div>
+                <div class="input-group">
+                    <label>确认密码</label>
+                    <input type="password" id="reg-pass2" placeholder="再次输入密码">
+                </div>
+                <div class="captcha-group">
+                    <label>人机验证</label>
+                    <div class="captcha-math" id="reg-captcha-text">-- + -- = ?</div>
+                    <input type="number" class="captcha-input" id="reg-captcha-input" placeholder="计算结果">
+                </div>
+                <button class="btn-auth" onclick="doRegister()">创建账号</button>
+            </div>
+
+            <div class="footer-text">© AEtech 2025-2026</div>
         </div>
-        <div class="content" id="content-box"></div>
     </div>
-</div>
 
-<script>
-// ================= 1. 数据库初始化 =================
-// 如果没有用户数据，默认生成一个超级管理员账号
-if(!localStorage.getItem('sys_users')) {
-    localStorage.setItem('sys_users', JSON.stringify([
-        { name: '超级BOSS', phone: '13800138000', u: 'Boss', p: 'TR123efhkopjk', role: '超级管理员', balance: 8888888.00, wx: '未绑定', ali: '未绑定' }
-    ]));
-}
-let sysUsers = JSON.parse(localStorage.getItem('sys_users'));
-let currentUser = null;
+    <!-- ================= 2. 主应用界面 ================= -->
+    <div id="app-screen">
+        <!-- 侧边栏 -->
+        <aside class="sidebar" id="sidebar">
+            <div class="side-header">
+                <div class="side-logo">AE</div>
+                <h1>AE科技</h1>
+            </div>
+            <div class="nav-list" id="nav-list">
+                <!-- JS动态生成 -->
+            </div>
+        </aside>
 
-// ================= 2. 交互逻辑 =================
-function switchTab(type) {
-    document.getElementById('tab-login').className = type === 'login' ? 'on' : '';
-    document.getElementById('tab-reg').className = type === 'reg' ? 'on' : '';
-    document.getElementById('form-login').style.display = type === 'login' ? 'block' : 'none';
-    document.getElementById('form-reg').style.display = type === 'reg' ? 'block' : 'none';
-}
+        <!-- 主内容区 -->
+        <main class="main-area">
+            <div class="top-bar">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <button class="mobile-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+                    <div class="page-title" id="top-title">最新网址</div>
+                </div>
+                <div class="user-info">
+                    <span class="user-score" id="top-score">0 积分</span>
+                    <span id="top-username" style="font-weight:bold; color:#1e293b;">未登录</span>
+                    <button class="btn btn-sm btn-outline" onclick="logout()">退出</button>
+                </div>
+            </div>
+            
+            <div class="content-scroll" id="content-box">
+                <!-- JS动态生成页面内容 -->
+            </div>
+        </main>
+    </div>
 
-// 完善版：注册逻辑
-function doReg() {
-    const name = document.getElementById('r-name').value.trim();
-    const phone = document.getElementById('r-phone').value.trim();
-    const u = document.getElementById('r-user').value.trim();
-    const p = document.getElementById('r-pass').value.trim();
-    const p2 = document.getElementById('r-pass2').value.trim();
-    const role = document.getElementById('r-role').value;
+    <script>
+        // ================= 数据层初始化 =================
+        // 用户数据库 (Key: 用户ID)
+        let usersDB = JSON.parse(localStorage.getItem('ae_users')) || {
+            "admin": { id: "admin", name: "超级管理员", pass: "123456", score: 9999, role: "admin", lastSign: "" }
+        };
+        
+        // 卡密数据库
+        let keysDB = JSON.parse(localStorage.getItem('ae_keys')) || [];
+        
+        // 社区帖子数据库 (贴吧广场、失信公开、供需大厅)
+        let postsDB = JSON.parse(localStorage.getItem('ae_posts')) || [];
 
-    // 1. 基础校验
-    if(!name || !phone || !u || !p || !p2) return alert("请完整填写所有注册信息！");
-    
-    // 2. 手机号正则校验
-    if(!/^1[3-9]\d{9}$/.test(phone)) return alert("请输入正确的 11 位手机号！");
-    
-    // 3. 账号格式校验：字母开头，4-16位
-    if(!/^[a-zA-Z][a-zA-Z0-9]{3,15}$/.test(u)) return alert("账号必须以字母开头，4-16位字母或数字！");
-    
-    // 4. 密码长度及一致性校验
-    if(p.length < 6) return alert("密码长度至少为 6 位！");
-    if(p !== p2) return alert("两次输入的密码不一致，请重新输入！");
+        // 当前登录用户
+        let currentUser = null;
+        let currentPage = 'home';
 
-    // 5. 权限安全拦截
-    if(role === '超级管理员' && p !== 'TR123efhkopjk') {
-        return alert("【安全拦截】注册超级管理员，必须将密码设置为主密钥！");
-    }
+        // 验证码答案存储
+        let captchaAns = { login: 0, reg: 0 };
 
-    // 6. 查重
-    if(sysUsers.find(x => x.u === u)) return alert("该登录账号已被注册！");
-    if(sysUsers.find(x => x.phone === phone)) return alert("该手机号已被注册！");
-
-    // 7. 写入数据库 (新用户默认余额0，未绑定)
-    sysUsers.push({ name, phone, u, p, role, balance: 0, wx: '未绑定', ali: '未绑定' });
-    localStorage.setItem('sys_users', JSON.stringify(sysUsers));
-    
-    // 8. 注册成功后的体验优化
-    alert(`注册成功！欢迎您，${name}。`);
-    switchTab('login');
-    document.getElementById('l-user').value = u;
-    document.getElementById('l-pass').value = p; // 自动填入密码，方便直接登录
-    // 清空注册表单
-    document.getElementById('r-name').value = '';
-    document.getElementById('r-phone').value = '';
-    document.getElementById('r-user').value = '';
-    document.getElementById('r-pass').value = '';
-    document.getElementById('r-pass2').value = '';
-}
-
-function doLogin() {
-    const u = document.getElementById('l-user').value.trim();
-    const p = document.getElementById('l-pass').value.trim();
-    
-    // 允许账号或手机号登录
-    let user = sysUsers.find(x => (x.u === u || x.phone === u) && x.p === p);
-    
-    if(user) {
-        currentUser = user;
-        document.getElementById('auth-screen').style.display = 'none';
-        document.getElementById('app').style.display = 'flex';
-        document.getElementById('top-avatar').innerText = user.name[0];
-        updateBalanceUI();
-        initMenu();
-        // 移动端菜单切换
-        document.getElementById('top-avatar').onclick = () => document.getElementById('sidebar').classList.toggle('on');
-    } else {
-        alert("账号或密码错误，请重试！");
-    }
-}
-
-function logout() {
-    currentUser = null;
-    document.getElementById('auth-screen').style.display = 'block';
-    document.getElementById('app').style.display = 'none';
-    document.getElementById('l-pass').value = ''; // 退出时清空密码
-}
-
-function updateBalanceUI() {
-    document.getElementById('top-balance').innerText = `¥ ${currentUser.balance.toLocaleString('zh-CN', {minimumFractionDigits:2})}`;
-}
-
-// ================= 3. 菜单配置 =================
-const MENU_DATA = [
-    { group: "📊 系统概览", items: [
-        { id: "dashboard", name: "📈 数据大盘" },
-        { id: "notice", name: "📢 系统公告" },
-        { id: "logs", name: "📝 操作日志" }
-    ]},
-    { group: "💼 项目管理", items: [
-        { id: "proj_list", name: "📁 项目列表" },
-        { id: "proj_run", name: "🚀 项目运行状态" },
-        { id: "proj_deploy", name: "⚙️ 部署与重启" },
-        { id: "proj_api", name: "🔗 API 密钥管理" },
-        { id: "proj_env", name: "🌍 环境变量" }
-    ]},
-    { group: "💰 财务中心", items: [
-        { id: "fund", name: "🏦 项目总基金" },
-        { id: "balance", name: "💳 项目余额" },
-        { id: "withdraw", name: "💸 提现审核" },
-        { id: "recharge", name: "📥 充值记录" },
-        { id: "invoice", name: "🧾 发票管理" }
-    ]},
-    { group: "🏢 企业与管理", items: [
-        { id: "company", name: "🏢 企业管理" },
-        { id: "staff", name: "👥 员工账号管理" },
-        { id: "role", name: "🛡️ 角色与权限" },
-        { id: "verify", name: "✅ 企业实名认证" },
-        { id: "contract", name: "📄 合同与协议" }
-    ]},
-    { group: "💳 绑定与支付", items: [
-        { id: "bind_wx", name: "💬 绑定微信" },
-        { id: "bind_ali", name: "🐜 绑定支付宝" },
-        { id: "pay_config", name: "🔧 支付网关配置" },
-        { id: "pay_history", name: "📊 支付流水" }
-    ]},
-    { group: "🛠️ 系统设置", items: [
-        { id: "set_base", name: "⚙️ 基础设置" },
-        { id: "set_sec", name: "🔒 安全设置" },
-        { id: "set_mail", name: "📧 邮件服务" },
-        { id: "set_sms", name: "📱 短信服务" },
-        { id: "help", name: "❓ 帮助与客服" }
-    ]}
-];
-
-function initMenu() {
-    let h = '';
-    MENU_DATA.forEach(g => {
-        h += `<div class="m-group">${g.group}</div>`;
-        g.items.forEach(item => {
-            h += `<div class="m-item" id="nav-${item.id}" onclick="go('${item.id}', '${item.name}')">${item.name}</div>`;
-        });
-    });
-    document.getElementById('menu-box').innerHTML = h;
-    go('dashboard', '📈 数据大盘'); 
-}
-
-// ================= 4. 页面路由与渲染 =================
-function go(id, name) {
-    document.querySelectorAll('.m-item').forEach(el => el.classList.remove('on'));
-    const nav = document.getElementById('nav-' + id);
-    if(nav) nav.classList.add('on');
-    document.getElementById('page-title').innerText = name;
-    if(window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('on');
-
-    const box = document.getElementById('content-box');
-    box.innerHTML = `<div class="box"><h3>正在加载模块...</h3></div>`; 
-
-    setTimeout(() => {
-        let html = '';
-        switch(id) {
-            case 'dashboard':
-                html = `
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-bottom:20px">
-                        <div class="box" style="margin:0"><h3>今日活跃</h3><div style="font-size:28px;color:#2563eb;font-weight:bold">12,450</div></div>
-                        <div class="box" style="margin:0"><h3>项目总数</h3><div style="font-size:28px;color:#10b981;font-weight:bold">38 个</div></div>
-                        <div class="box" style="margin:0"><h3>当前登录角色</h3><div style="font-size:20px;color:#f59e0b;font-weight:bold">${currentUser.role}</div></div>
-                    </div>
-                    <div class="box"><h3>系统消息</h3><p>欢迎回来，${currentUser.name}。</p></div>
-                `;
-                break;
-
-            case 'balance':
-                html = `
-                    <div class="box">
-                        <h3>💰 项目余额详情</h3>
-                        <p style="font-size:14px;margin-bottom:10px;">当前可用余额：<strong style="color:#ef4444;font-size:20px;">¥ ${currentUser.balance.toLocaleString()}</strong></p>
-                        <p style="font-size:13px;color:#64748b;margin-bottom:20px;">可用余额将用于结算服务器租赁、API 调用及第三方服务费用。</p>
-                        <button class="btn-sm btn-green" onclick="recharge()" style="width:150px;padding:10px">模拟充值 ¥10,000</button>
-                    </div>
-                `;
-                break;
-
-            case 'fund':
-                html = `
-                    <div class="box">
-                        <h3>🏦 项目总基金</h3>
-                        <table class="table">
-                            <tr><th>基金名称</th><th>金额</th><th>状态</th></tr>
-                            <tr><td>世界盒子研发基金</td><td>¥ 5,000,000</td><td><span class="status s-green">正常</span></td></tr>
-                            <tr><td>项目运营储备金</td><td>¥ 2,000,000</td><td><span class="status s-green">正常</span></td></tr>
-                        </table>
-                    </div>
-                `;
-                break;
-
-            case 'bind_wx':
-            case 'bind_ali':
-                const isWx = id === 'bind_wx';
-                const bindStatus = isWx ? currentUser.wx : currentUser.ali;
-                const channelName = isWx ? '微信' : '支付宝';
-                html = `
-                    <div class="box">
-                        <h3>${isWx ? '💬' : '🐜'} 绑定${channelName}</h3>
-                        <p style="font-size:14px;margin-bottom:15px">当前状态：<span class="status ${bindStatus === '未绑定' ? 's-red' : 's-green'}">${bindStatus}</span></p>
-                        ${bindStatus === '未绑定' 
-                            ? `<button class="btn-sm btn-green" onclick="doBind('${isWx?'wx':'ali'}')" style="width:150px;padding:10px">立即绑定</button>`
-                            : `<button class="btn-sm btn-gray" onclick="unbind('${isWx?'wx':'ali'}')" style="width:150px;padding:10px">解除绑定</button>`
-                        }
-                    </div>
-                `;
-                break;
-
-            case 'proj_run':
-                html = `
-                    <div class="box">
-                        <h3>🚀 项目运行状态</h3>
-                        <table class="table">
-                            <tr><th>项目名称</th><th>运行状态</th><th>CPU/内存</th><th>操作</th></tr>
-                            <tr><td>WorldBox 核心服务</td><td><span class="status s-green">运行中</span></td><td>12% / 1.2GB</td><td><button class="btn-sm btn-red" onclick="alert('已发送重启指令')">重启</button></td></tr>
-                            <tr><td>世界盒子 API 网关</td><td><span class="status s-green">运行中</span></td><td>5% / 256MB</td><td><button class="btn-sm btn-red" onclick="alert('已发送重启指令')">重启</button></td></tr>
-                        </table>
-                    </div>
-                `;
-                break;
-                
-            case 'company':
-                html = `
-                    <div class="box">
-                        <h3>🏢 旗下企业管理</h3>
-                        <table class="table">
-                            <tr><th>企业名称</th><th>法人</th><th>认证状态</th></tr>
-                            <tr><td>世界盒子项目组</td><td>${currentUser.name}</td><td><span class="status s-green">已认证</span></td></tr>
-                        </table>
-                    </div>
-                `;
-                break;
-                
-            case 'help':
-                html = `
-                    <div class="box">
-                        <h3>❓ 帮助与客服</h3>
-                        <p>官方客服 QQ：<strong>2603586344</strong></p>
-                        <p style="margin-top:10px;color:#64748b;font-size:13px">如有任何业务问题，请联系项目组管理员。</p>
-                    </div>
-                `;
-                break;
-
-            default:
-                html = `
-                    <div class="box">
-                        <h3>${name} 模块</h3>
-                        <p style="color:#64748b;font-size:14px;line-height:1.6;margin-top:15px;">
-                            这是世界盒子项目组的企业级业务模块，用于执行 <strong>${name.replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, '')}</strong> 相关操作。<br><br>
-                            该模块已成功连接至服务器，所有操作将记录在系统的安全审计日志中。
-                        </p>
-                        <div style="margin-top:20px;padding:20px;background:#f8fafc;border:1px dashed #cbd5e1;text-align:center;border-radius:8px;color:#94a3b8">
-                            暂无更多业务数据
-                        </div>
-                    </div>
-                `;
+        // 保存数据到本地
+        function saveData() {
+            localStorage.setItem('ae_users', JSON.stringify(usersDB));
+            localStorage.setItem('ae_keys', JSON.stringify(keysDB));
+            localStorage.setItem('ae_posts', JSON.stringify(postsDB));
         }
-        box.innerHTML = html;
-    }, 50);
-}
 
-// ================= 5. 业务模拟函数 =================
-function recharge() {
-    currentUser.balance += 10000;
-    let idx = sysUsers.findIndex(x => x.u === currentUser.u);
-    sysUsers[idx].balance = currentUser.balance;
-    localStorage.setItem('sys_users', JSON.stringify(sysUsers));
-    updateBalanceUI();
-    go('balance', '💳 项目余额'); 
-    alert("充值成功！已到账 ¥10,000");
-}
+        // ================= 认证逻辑 =================
+        function switchAuthTab(type) {
+            document.getElementById('tab-login').classList.toggle('active', type === 'login');
+            document.getElementById('tab-reg').classList.toggle('active', type === 'reg');
+            document.getElementById('form-login').style.display = type === 'login' ? 'block' : 'none';
+            document.getElementById('form-reg').style.display = type === 'reg' ? 'block' : 'none';
+            generateCaptcha(type);
+        }
 
-function doBind(type) {
-    currentUser[type] = type === 'wx' ? '已绑定微信 (User_888)' : '已绑定支付宝 (ali***@mail.com)';
-    let idx = sysUsers.findIndex(x => x.u === currentUser.u);
-    sysUsers[idx] = currentUser;
-    localStorage.setItem('sys_users', JSON.stringify(sysUsers));
-    go(type === 'wx' ? 'bind_wx' : 'bind_ali', type === 'wx' ? '💬 绑定微信' : '🐜 绑定支付宝');
-}
+        function generateCaptcha(type) {
+            let a = Math.floor(Math.random() * 20) + 1;
+            let b = Math.floor(Math.random() * 20) + 1;
+            let isAdd = Math.random() > 0.5;
+            let ans = isAdd ? a + b : Math.abs(a - b);
+            let text = isAdd ? `${a} + ${b} = ?` : `${Math.max(a,b)} - ${Math.min(a,b)} = ?`;
+            
+            if (type === 'login') {
+                captchaAns.login = ans;
+                document.getElementById('login-captcha-text').innerText = text;
+                document.getElementById('login-captcha-input').value = '';
+            } else {
+                captchaAns.reg = ans;
+                document.getElementById('reg-captcha-text').innerText = text;
+                document.getElementById('reg-captcha-input').value = '';
+            }
+        }
 
-function unbind(type) {
-    currentUser[type] = '未绑定';
-    let idx = sysUsers.findIndex(x => x.u === currentUser.u);
-    sysUsers[idx] = currentUser;
-    localStorage.setItem('sys_users', JSON.stringify(sysUsers));
-    go(type === 'wx' ? 'bind_wx' : 'bind_ali', type === 'wx' ? '💬 绑定微信' : '🐜 绑定支付宝');
-}
-</script>
+        function doRegister() {
+            const name = document.getElementById('reg-name').value.trim();
+            const id = document.getElementById('reg-id').value.trim();
+            const pass = document.getElementById('reg-pass').value.trim();
+            const pass2 = document.getElementById('reg-pass2').value.trim();
+            const captchaInput = parseInt(document.getElementById('reg-captcha-input').value);
+
+            // 校验
+            if (!name || !id || !pass) return alert("请填写完整信息！");
+            if (!/^[\u4e00-\u9fa5a-zA-Z0-9]{1,10}$/.test(name)) return alert("用户名仅支持中文与数字，最多10位！");
+            if (!/^[a-zA-Z0-9]{1,15}$/.test(id)) return alert("用户ID仅支持纯数字或纯英文，最多15位！");
+            if (pass.length < 6) return alert("密码最少6位！");
+            if (pass !== pass2) return alert("两次输入的密码不一致！");
+            if (captchaInput !== captchaAns.reg) {
+                alert("人机验证失败，请重试！");
+                return generateCaptcha('reg');
+            }
+            if (usersDB[id]) return alert("该用户ID已被注册，请换一个！"); // 防重复注册
+
+            // 写入数据库
+            usersDB[id] = { id, name, pass, score: 0, role: 'user', lastSign: "" };
+            saveData();
+
+            alert("注册成功！请前往登录。");
+            switchAuthTab('login');
+            document.getElementById('login-id').value = id;
+        }
+
+        function doLogin() {
+            const id = document.getElementById('login-id').value.trim();
+            const pass = document.getElementById('login-pass').value.trim();
+            const captchaInput = parseInt(document.getElementById('login-captcha-input').value);
+
+            if (!id || !pass) return alert("请输入账号和密码！");
+            if (captchaInput !== captchaAns.login) {
+                alert("人机验证失败，请重试！");
+                return generateCaptcha('login');
+            }
+
+            const user = usersDB[id];
+            if (user && user.pass === pass) {
+                currentUser = user;
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('app-screen').style.display = 'flex';
+                document.getElementById('top-username').innerText = user.name;
+                updateScoreUI();
+                initApp();
+            } else {
+                alert("用户ID或密码错误！");
+                generateCaptcha('login');
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('auth-screen').style.display = 'flex';
+            document.getElementById('app-screen').style.display = 'none';
+            document.getElementById('login-pass').value = '';
+            switchAuthTab('login');
+        }
+
+        function updateScoreUI() {
+            document.getElementById('top-score').innerText = `${currentUser.score} 积分`;
+            // 更新数据库里的当前用户数据
+            usersDB[currentUser.id] = currentUser;
+            saveData();
+        }
+
+        // ================= 主应用逻辑 =================
+        // 菜单配置
+        const MENU = [
+            { id: 'home', name: '🏠 最新网址' },
+            { id: 'search', name: '🔍 检索中心' },
+            { id: 'sign', name: '📅 每日签到' },
+            { id: 'tieba', name: '💬 贴吧广场' },
+            { id: 'blacklist', name: '🛡️ 失信公开' },
+            { id: 'supply', name: '🔄 供需大厅' },
+            { id: 'redeem', name: '🎫 卡密兑换' },
+            { id: 'service', name: '🎧 联系客服' },
+        ];
+        
+        // 管理员专属菜单
+        if (currentUser.role === 'admin') {
+            MENU.push({ id: 'admin', name: '🛡️ 管理后台' });
+        }
+
+        function initApp() {
+            // 1. 渲染菜单
+            let navHtml = '';
+            MENU.forEach(item => {
+                navHtml += `<div class="nav-item" id="nav-${item.id}" onclick="navTo('${item.id}', '${item.name}')">${item.name}</div>`;
+            });
+            document.getElementById('nav-list').innerHTML = navHtml;
+
+            // 2. 默认跳到最新网址
+            navTo('home', '最新网址');
+        }
+
+        function navTo(pageId, title) {
+            currentPage = pageId;
+            document.getElementById('top-title').innerText = title;
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById('nav-' + pageId).classList.add('active');
+
+            if(window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+
+            renderPage();
+        }
+
+        function renderPage() {
+            const box = document.getElementById('content-box');
+            let html = '';
+
+            switch (currentPage) {
+                case 'home':
+                    html = `
+                        <div class="card" style="text-align:center; padding: 40px 20px;">
+                            <h2 style="color:#a855f7; margin-bottom:20px;">🚀 最新网址发布页</h2>
+                            <p style="color:#64748b; margin-bottom:20px;">请收藏此页面，防止走失。</p>
+                            <a href="https://o.8x/fit/shop/Fact" target="_blank" class="btn" style="display:inline-block; text-decoration:none;">👉 点击进入最新网址 👈</a>
+                            <p style="margin-top:20px; font-size:13px; color:#94a3b8;">https://o.8x/fit/shop/Fact</p>
+                        </div>
+                    `;
+                    break;
+
+                case 'sign':
+                    html = `
+                        <div class="card" style="text-align:center;">
+                            <h3>📅 每日签到</h3>
+                            <p style="margin: 20px 0; color: #64748b;">每天签到可获得 5 积分，用来兑换查询次数。</p>
+                            <button class="btn" onclick="doSign()" style="width: 200px; padding: 15px;">立即签到</button>
+                            <p style="margin-top:15px; font-size:12px; color:#94a3b8;">上次签到时间：${currentUser.lastSign || '从未签到'}</p>
+                        </div>
+                    `;
+                    break;
+
+                case 'search':
+                    html = `
+                        <div class="stat-grid">
+                            <div class="stat-card"><h2>${currentUser.score}</h2><p>剩余积分</p></div>
+                            <div class="stat-card"><h2 style="color:var(--success)">${currentUser.role === 'admin' ? '管理员' : '普通用户'}</h2><p>账号等级</p></div>
+                            <div class="stat-card"><h2>--</h2><p>累计查询</p></div>
+                        </div>
+                        <div class="card">
+                            <h3>数据检索</h3>
+                            <div class="input-row">
+                                <select id="search-type" style="width: 200px;">
+                                    <option value="normal">基础查询 (3.5分)</option>
+                                    <option value="advanced">高级追踪 (5分)</option>
+                                </select>
+                                <input type="text" id="search-input" placeholder="输入QQ/手机号等查询条件">
+                                <button class="btn" onclick="doSearch()">查询</button>
+                            </div>
+                            <div id="search-output" style="margin-top:20px; padding:40px; text-align:center; border:1px dashed #e2e8f0; border-radius:8px; color:#94a3b8;">
+                                输入条件后开始检索
+                            </div>
+                        </div>
+                    `;
+                    break;
+
+                case 'tieba':
+                case 'blacklist':
+                case 'supply':
+                    let boardName = currentPage === 'tieba' ? '贴吧广场' : (currentPage === 'blacklist' ? '失信人员公开' : '供需大厅');
+                    // 过滤当前板块的帖子
+                    let currentPosts = postsDB.filter(p => p.type === boardName);
+                    
+                    let postsHtml = '';
+                    if (currentPosts.length === 0) {
+                        postsHtml = `<p style="text-align:center; color:#94a3b8; padding:20px;">暂无帖子，快来发布第一条吧！</p>`;
+                    } else {
+                        currentPosts.reverse().forEach(p => {
+                            postsHtml += `
+                                <div class="post-item">
+                                    <div class="post-header">
+                                        <span>发布者：${p.author}</span>
+                                        <span>${p.time}</span>
+                                    </div>
+                                    <div class="post-title">${p.title}</div>
+                                    <div class="post-content">${p.content}</div>
+                                </div>
+                            `;
+                        });
+                    }
+
+                    html = `
+                        <div class="card">
+                            <h3>发布新帖 - ${boardName}</h3>
+                            <input type="text" id="post-title" placeholder="帖子标题（一句话说清楚）" style="margin-bottom:10px;">
+                            <textarea id="post-content" placeholder="正文内容（想说什都可以）"></textarea>
+                            <button class="btn" onclick="publishPost('${boardName}')" style="margin-top:10px;">立即发布</button>
+                        </div>
+                        <div class="card">
+                            <h3>最新动态 (全服互通)</h3>
+                            ${postsHtml}
+                        </div>
+                    `;
+                    break;
+
+                case 'redeem':
+                    html = `
+                        <div class="card" style="text-align:center; padding:40px;">
+                            <h3>🎫 卡密兑换</h3>
+                            <p style="margin:15px 0; color:#64748b;">请输入管理员生成的卡密来充值积分或VIP</p>
+                            <div style="display:flex; gap:10px; max-width:400px; margin:0 auto;">
+                                <input type="text" id="redeem-code" placeholder="AE-XXXX-XXXX-XXXX" style="text-align:center;">
+                                <button class="btn" onclick="doRedeem()">兑换</button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+
+                case 'service':
+                    html = `
+                        <div class="card" style="text-align:center; padding:40px;">
+                            <h3>🎧 联系客服</h3>
+                            <p style="margin:20px 0; color:#64748b;">如有任何疑问，请联系官方客服QQ：</p>
+                            <h2 style="color:#a855f7; margin-bottom:20px;">2603586344</h2>
+                            <button class="btn" onclick="navigator.clipboard.writeText('2603586344'); alert('已复制QQ号')">一键复制</button>
+                        </div>
+                    `;
+                    break;
+
+                case 'admin':
+                    // 核心管理后台
+                    let usersHtml = '';
+                    Object.values(usersDB).forEach(u => {
+                        usersHtml += `<tr>
+                            <td>${u.id}</td>
+                            <td>${u.name}</td>
+                            <td>${u.score}</td>
+                            <td>${u.role === 'admin' ? '管理员' : '普通用户'}</td>
+                        </tr>`;
+                    });
+
+                    let keysHtml = '';
+                    keysDB.forEach((k, i) => {
+                        keysHtml += `<tr>
+                            <td>${k.code}</td>
+                            <td>${k.score}分</td>
+                            <td>${k.status}</td>
+                            <td>${k.user || '-'}</td>
+                            <td><button class="btn btn-sm btn-outline" onclick="deleteKey(${i})">删除</button></td>
+                        </tr>`;
+                    });
+
+                    html = `
+                        <div class="card">
+                            <h3>👑 管理后台</h3>
+                            <div style="margin-bottom:20px; display:flex; gap:10px;">
+                                <input type="number" id="gen-score" placeholder="积分面值" value="100" style="width:120px;">
+                                <button class="btn" onclick="generateKeys()">批量生成卡密</button>
+                                <button class="btn btn-outline" onclick="updateScoreUI(); renderPage();">刷新数据</button>
+                            </div>
+                            <h4 style="margin:15px 0 10px;">卡密列表</h4>
+                            <table>
+                                <tr><th>卡密</th><th>面值</th><th>状态</th><th>使用者</th><th>操作</th></tr>
+                                ${keysHtml || '<tr><td colspan="5" style="text-align:center;color:#ccc;">暂无卡密</td></tr>'}
+                            </table>
+                        </div>
+                        <div class="card">
+                            <h3>👥 用户列表</h3>
+                            <table>
+                                <tr><th>ID</th><th>用户名</th><th>积分</th><th>角色</th></tr>
+                                ${usersHtml}
+                            </table>
+                        </div>
+                    `;
+                    break;
+            }
+            box.innerHTML = html;
+        }
+
+        // ================= 各种功能函数 =================
+        function doSign() {
+            const today = new Date().toLocaleDateString();
+            if (currentUser.lastSign === today) {
+                return alert("今天已经签到过了，明天再来吧！");
+            }
+            currentUser.score += 5;
+            currentUser.lastSign = today;
+            updateScoreUI();
+            alert("签到成功！积分 +5");
+            renderPage();
+        }
+
+        function doSearch() {
+            const input = document.getElementById('search-input').value.trim();
+            const type = document.getElementById('search-type').value;
+            const output = document.getElementById('search-output');
+            
+            if (!input) return alert("请输入查询内容！");
+            let cost = type === 'normal' ? 3.5 : 5;
+            if (currentUser.score < cost) return alert("积分不足，请先签到或兑换卡密！");
+
+            currentUser.score -= cost;
+            updateScoreUI();
+            
+            output.innerHTML = `
+                <p style="color:var(--success); font-weight:bold;">✅ 检索成功！(扣除 ${cost} 积分)</p>
+                <p style="margin-top:10px; font-size:14px;">目标：${input}</p>
+                <p style="font-size:13px; color:#94a3b8; margin-top:5px;">本演示系统暂无真实数据返回。</p>
+            `;
+        }
+
+        function publishPost(boardName) {
+            const title = document.getElementById('post-title').value.trim();
+            const content = document.getElementById('post-content').value.trim();
+
+            if (!title || !content) return alert("请填写标题和内容！");
+
+            postsDB.push({
+                type: boardName,
+                title: title,
+                content: content,
+                author: currentUser.name,
+                time: new Date().toLocaleString()
+            });
+            saveData();
+            alert("发布成功！所有用户均可见。");
+            renderPage(); // 刷新页面
+        }
+
+        function doRedeem() {
+            const code = document.getElementById('redeem-code').value.trim();
+            if (!code) return alert("请输入卡密！");
+
+            const keyIndex = keysDB.findIndex(k => k.code === code && k.status === '未使用');
+            if (keyIndex !== -1) {
+                const keyObj = keysDB[keyIndex];
+                currentUser.score += keyObj.score;
+                keyObj.status = '已使用';
+                keyObj.user = currentUser.name;
+                updateScoreUI();
+                saveData();
+                alert(`兑换成功！获得 ${keyObj.score} 积分。`);
+                renderPage();
+            } else {
+                alert("卡密无效或已被使用！");
+            }
+        }
+
+        // 管理员专属函数
+        function generateKeys() {
+            const score = parseInt(document.getElementById('gen-score').value);
+            if (!score || score <= 0) return alert("请输入有效面值");
+            
+            for(let i=0; i<5; i++) {
+                const rand = () => Math.random().toString(36).substring(2, 6).toUpperCase();
+                keysDB.push({
+                    code: `AE-${rand()}-${rand()}-${rand()}`,
+                    score: score,
+                    status: '未使用',
+                    user: ''
+                });
+            }
+            saveData();
+            alert("成功生成 5 张卡密！");
+            renderPage();
+        }
+
+        function deleteKey(index) {
+            keysDB.splice(index, 1);
+            saveData();
+            renderPage();
+        }
+
+        // 初始化
+        generateCaptcha('login');
+        generateCaptcha('reg');
+
+    </script>
 </body>
-    </html>
+                        </html>
